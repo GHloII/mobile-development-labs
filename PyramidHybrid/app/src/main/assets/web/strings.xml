@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title">Расчёт параметров пирамиды</string>
+    <string name="intro">Введите стороны основания и высоту. Размеры должны быть больше 0 и не больше 1 000 000.</string>
+    <string name="side_a">Сторона основания a</string>
+    <string name="side_b">Сторона основания b</string>
+    <string name="height">Высота h</string>
+    <string name="calculate">Рассчитать</string>
+    <string name="result">Результат</string>
+    <string name="surface">Площадь полной поверхности</string>
+    <string name="volume">Объём</string>
+    <string name="ready">Введите размеры для расчёта.</string>
+    <string name="missing">Заполните все три поля.</string>
+    <string name="format">Введите число в десятичной записи.</string>
+    <string name="range">Размер должен быть больше 0 и не больше 1 000 000.</string>
+    <string name="waiting">Запрос отправляется…</string>
+    <string name="done">Расчёт выполнен на сервере.</string>
+    <string name="http_error">Сервер вернул ошибку HTTP {code}.</string>
+    <string name="response_error">Сервер вернул некорректный ответ.</string>
+    <string name="network_error">Сервер недоступен. Проверьте соединение и повторите расчёт.</string>
+    <string name="timeout">Сервер не ответил за 8 секунд. Повторите расчёт.</string>
+    <string name="endpoint">/solve.php</string>
+    <string name="storage_key">pyramid-lab5-form</string>
+    <string name="method">POST</string>
+    <string name="locale">ru-RU</string>
+</resources>

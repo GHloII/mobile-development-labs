@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <meta http-equiv="Content-Security-Policy"
+          content="default-src 'none'; script-src 'self'; style-src 'self';
+                   connect-src 'self'; base-uri 'none'; form-action 'none'">
+    <title data-label="title"></title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+<main>
+    <header>
+        <h1 data-label="title"></h1>
+        <p data-label="intro"></p>
+    </header>
+    <div class="columns">
+        <form id="dimensions" novalidate>
+            <label for="a" data-label="side_a"></label>
+            <input id="a" name="a" inputmode="decimal" maxlength="32" required>
+            <label for="b" data-label="side_b"></label>
+            <input id="b" name="b" inputmode="decimal" maxlength="32" required>
+            <label for="h" data-label="height"></label>
+            <input id="h" name="h" inputmode="decimal" maxlength="32" required>
+            <button id="calculate" type="submit" data-label="calculate" disabled></button>
+        </form>
+        <section aria-labelledby="result-heading">
+            <h2 id="result-heading" data-label="result"></h2>
+            <div id="result" aria-live="polite">
+                <p id="status"></p>
+                <dl id="values" hidden>
+                    <dt data-label="surface"></dt><dd id="surface"></dd>
+                    <dt data-label="volume"></dt><dd id="volume"></dd>
+                </dl>
+            </div>
+        </section>
+    </div>
+</main>
+</body>
+</html>

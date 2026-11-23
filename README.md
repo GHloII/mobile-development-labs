@@ -49,3 +49,13 @@ light/dark themes and portrait/landscape layouts are included. The server runs
 locally for demonstration; no public hosting is configured.
 
 Report: [Lab 4 report](reports/lab4-report.docx).
+
+## Lab 5: Hybrid pyramid calculator (variant 5)
+
+Project: [PyramidHybrid](PyramidHybrid/).
+
+A Java activity hosts an adaptive HTML form in WebView. JavaScript sends an
+asynchronous HTTPS request and displays the answer from the Lab 4 PHP service.
+The local emulator setup is documented in the project README.
+
+Report: [Lab 5 report](reports/lab5-report.docx).

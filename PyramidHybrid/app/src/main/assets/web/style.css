@@ -1,0 +1,96 @@
+/* The native theme supplies the WebView color-scheme preference. */
+:root {
+    color-scheme: light dark;
+    --background: #f6f8fa;
+    --panel: #ffffff;
+    --text: #162334;
+    --secondary: #405267;
+    --border: #77899e;
+    --accent: #225a91;
+    --on-accent: #ffffff;
+    --error: #98282d;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --background: #121a24;
+        --panel: #1c2937;
+        --text: #edf4fa;
+        --secondary: #b7c7d7;
+        --border: #7f95a9;
+        --accent: #a1cbff;
+        --on-accent: #102b47;
+        --error: #ffb0ae;
+    }
+}
+
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font: 1.125rem/1.45 system-ui, sans-serif;
+}
+
+main {
+    max-width: 62rem;
+    margin: auto;
+    padding: 2rem clamp(1.25rem, 5vw, 2.5rem) 2rem;
+}
+
+h1, h2, p { margin: 0; }
+h1 { font-size: 1.75rem; line-height: 1.18; }
+h2 { font-size: 1.25rem; margin-bottom: .5rem; }
+header p { margin-top: .625rem; color: var(--secondary); }
+.columns { display: grid; gap: 1rem; margin-top: 1.125rem; }
+form, section {
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: .75rem;
+    background: var(--panel);
+}
+label { display: block; margin-bottom: .25rem; }
+input, button { width: 100%; font: inherit; min-height: 3rem; border-radius: .5rem; }
+input {
+    padding: .4rem .75rem;
+    margin-bottom: .625rem;
+    color: var(--text);
+    background: var(--background);
+    border: 1px solid var(--border);
+}
+button {
+    border: 0;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-weight: 650;
+}
+button:disabled { opacity: .65; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[aria-invalid="true"] { border-color: var(--error); }
+#status { color: var(--secondary); }
+#status.error { color: var(--error); }
+dl { margin: .75rem 0 0; }
+dd { margin: 0 0 .5rem; font-size: 1.5rem; overflow-wrap: anywhere; }
+
+@media (orientation: landscape) and (min-width: 560px) {
+    main { padding-top: 1.25rem; }
+    h1 { font-size: 1.5rem; }
+    header p { margin-top: .375rem; font-size: 1rem; }
+    .columns {
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+        margin-top: .75rem;
+    }
+    form, section { padding: .75rem; }
+    form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(4rem, .75fr);
+        align-items: center;
+        gap: .375rem .75rem;
+    }
+    label, input { margin-bottom: 0; }
+    input, button { min-height: 2.75rem; }
+    button { grid-column: 1 / -1; }
+    dd { font-size: 1.375rem; margin-bottom: .25rem; }
+}
