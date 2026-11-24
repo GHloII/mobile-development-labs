@@ -15,8 +15,10 @@ import android.widget.TextView;
 public class MainActivity extends Activity implements SensorEventListener {
     private SensorManager manager;
     private Sensor magnet;
+
     private TextView values, status, accuracy;
     private Button toggle;
+
     private boolean running = true;
     private boolean registered;
 
@@ -24,6 +26,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
+
         // Insets protect controls from system bars in both screen orientations.
         findViewById(R.id.root).setOnApplyWindowInsetsListener((view, insets) -> {
             android.graphics.Insets bars = insets.getInsets(
@@ -31,13 +34,19 @@ public class MainActivity extends Activity implements SensorEventListener {
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
+
         values = findViewById(R.id.values);
         status = findViewById(R.id.status);
         accuracy = findViewById(R.id.accuracy);
         toggle = findViewById(R.id.toggle);
+
         if (state != null) running = state.getBoolean(getString(R.string.state_running), true);
+
         manager = (SensorManager) getSystemService(SENSOR_SERVICE);
-        magnet = manager == null ? null : manager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
+        if (manager != null) {
+            magnet = manager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
+        }
+
         TextView info = findViewById(R.id.sensor_info);
         if (magnet == null) {
             info.setText(R.string.no_sensor);
@@ -47,26 +56,32 @@ public class MainActivity extends Activity implements SensorEventListener {
             info.setText(getString(R.string.sensor_summary, magnet.getName(), magnet.getVendor(),
                     magnet.getMaximumRange(), magnet.getResolution()));
         }
+
         showAccuracy(-1);
-        toggle.setText(running ? R.string.stop : R.string.start);
+
+        updateToggleText();
         toggle.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_magnet_button, 0, 0, 0);
         toggle.setOnClickListener(view -> {
             running = !running;
             if (running) startListening(); else stopListening();
-            toggle.setText(running ? R.string.stop : R.string.start);
+            updateToggleText();
         });
+
         // Reconnect and discard stale readings; hardware calibration belongs to Android.
         findViewById(R.id.reset).setEnabled(magnet != null);
         findViewById(R.id.reset).setOnClickListener(view -> {
             stopListening();
             values.setText(R.string.values_empty);
             showAccuracy(-1);
+
             running = true;
             toggle.setText(R.string.stop);
             startListening();
         });
+
         findViewById(R.id.sensors).setOnClickListener(view ->
                 startActivity(new Intent(this, SensorsActivity.class)));
+
         findViewById(R.id.about).setOnClickListener(view -> new AlertDialog.Builder(this)
                 .setTitle(R.string.about_title).setMessage(R.string.authors)
                 .setPositiveButton(R.string.close, null).show());
@@ -75,15 +90,27 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     protected void onResume() {
         super.onResume();
+
         if (running) startListening();
         else if (magnet != null) status.setText(R.string.stopped);
     }
 
+    private void updateToggleText() {
+        if (running) {
+            toggle.setText(R.string.stop);
+        } else {
+            toggle.setText(R.string.start);
+        }
+    }
+
     private void startListening() {
         if (magnet == null || registered) return;
+
         registered = manager.registerListener(this, magnet, SensorManager.SENSOR_DELAY_UI);
-        status.setText(registered ? R.string.waiting : R.string.register_failed);
-        if (!registered) {
+        if (registered) {
+            status.setText(R.string.waiting);
+        } else {
+            status.setText(R.string.register_failed);
             running = false;
             toggle.setText(R.string.start);
         }
@@ -92,6 +119,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void stopListening() {
         if (manager != null) manager.unregisterListener(this);
         registered = false;
+
         if (magnet != null) status.setText(R.string.stopped);
     }
 
@@ -110,13 +138,16 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     public void onSensorChanged(SensorEvent event) {
         if (!registered || event.sensor.getType() != Sensor.TYPE_MAGNETIC_FIELD) return;
+
         if (event.values.length < 3 || !Float.isFinite(event.values[0])
                 || !Float.isFinite(event.values[1]) || !Float.isFinite(event.values[2])) {
             status.setText(R.string.bad_event);
             return;
         }
+
         double x = event.values[0], y = event.values[1], z = event.values[2];
         double magnitude = Math.hypot(Math.hypot(x, y), z);
+
         values.setText(getString(R.string.values_format, x, y, z, magnitude));
         status.setText(R.string.measuring);
         showAccuracy(event.accuracy);
@@ -129,7 +160,14 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void showAccuracy(int value) {
         String[] labels = getResources().getStringArray(R.array.accuracy_labels);
-        String label = value >= 0 && value < labels.length ? labels[value] : getString(R.string.accuracy_unknown);
+
+        String label;
+        if (value >= 0 && value < labels.length) {
+            label = labels[value];
+        } else {
+            label = getString(R.string.accuracy_unknown);
+        }
+
         accuracy.setText(getString(R.string.accuracy_format, label));
     }
 }
