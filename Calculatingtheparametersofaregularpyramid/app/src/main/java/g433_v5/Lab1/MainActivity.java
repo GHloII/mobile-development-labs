@@ -1,5 +1,12 @@
 package g433_v5.Lab1;
 
+/**
+ * Bundle — контейнер для сохранения состояния экрана по ключам.
+ EditText — поле, в которое пользователь вводит текст.
+ TextView — элемент, который показывает текст.
+ Toast — короткое всплывающее уведомление.
+ AlertDialog — диалоговое окно, в данном случае со сведениями о программе.
+ */
 import android.os.Bundle;
 import android.widget.EditText;
 import android.widget.TextView;
@@ -13,6 +20,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        /* R — класс, который Android автоматически создаёт при сборке.
+        В нём находятся идентификаторы ресурсов приложения: разметок, строк, картинок и элементов интерфейса. */
         setContentView(R.layout.activity_main);
 
         EditText sideA = findViewById(R.id.side_a);
@@ -21,7 +30,6 @@ public class MainActivity extends AppCompatActivity {
         TextView result = findViewById(R.id.result);
         TextView status = findViewById(R.id.status);
 
-        // Keep author details in resources so the same text works in both layouts.
         findViewById(R.id.about).setOnClickListener(view ->
                 new AlertDialog.Builder(this)
                         .setTitle(R.string.about_title)
@@ -46,16 +54,18 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        // EditText saves its own contents; preserve the calculated text as well.
+
         outState.putCharSequence(getString(R.string.state_status),
-                ((TextView) findViewById(R.id.status)).getText());
+                ((TextView) findViewById(R.id.status)).getText()); // кладет по ключу
         outState.putCharSequence(getString(R.string.state_result),
                 ((TextView) findViewById(R.id.result)).getText());
     }
 
+    /** Android вызывает этот метод, когда пересоздаёт экран и у него есть сохранённое состояние. */
     @Override
     protected void onRestoreInstanceState(Bundle savedInstanceState) {
         super.onRestoreInstanceState(savedInstanceState);
