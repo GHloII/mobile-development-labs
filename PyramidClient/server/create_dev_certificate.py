@@ -33,6 +33,7 @@ server = (x509.CertificateBuilder().subject_name(server_name).issuer_name(name)
               x509.IPAddress(ipaddress.ip_address('127.0.0.1'))]), critical=False)
           .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
           .sign(key, hashes.SHA256()))
+# Сохраняет закрытый ключ сервера в формате PEM.
 def write_key(path, value):
     path.write_bytes(value.private_bytes(serialization.Encoding.PEM,
         serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))

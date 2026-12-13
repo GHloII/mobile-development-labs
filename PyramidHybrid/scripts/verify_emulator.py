@@ -20,11 +20,13 @@ ADB = SDK / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb")
 CHECKS = []
 
 
+# Выполняет команду ADB и возвращает её текстовый вывод.
 def adb(*args):
     return subprocess.check_output([str(ADB), *args], stderr=subprocess.STDOUT,
                                    timeout=40).decode("utf-8", "replace")
 
 
+# Возвращает свежую иерархию экрана из UI Automator.
 def hierarchy():
     response = adb("shell", "uiautomator", "dump", "/sdcard/lab5.xml")
     if "dumped to:" not in response:
@@ -32,15 +34,18 @@ def hierarchy():
     return ET.fromstring(adb("shell", "cat", "/sdcard/lab5.xml"))
 
 
+# Ищет элемент в иерархии по идентификатору.
 def node(tree, key):
     return next((item for item in tree.iter("node")
                  if item.get("resource-id") in (key, PACKAGE + ":id/" + key)), None)
 
 
+# Преобразует границы элемента в четыре числовые координаты.
 def bounds(item):
     return tuple(map(int, re.findall(r"\d+", item.get("bounds"))))
 
 
+# Находит элемент на экране и эмулирует нажатие.
 def tap(key):
     for _ in range(5):
         tree = hierarchy()
@@ -55,6 +60,7 @@ def tap(key):
     raise AssertionError("Unavailable control: " + key)
 
 
+# Заменяет текст в указанном поле.
 def fill(key, value):
     tap(key)
     adb("shell", "input", "keycombination", "113", "29")
@@ -64,6 +70,7 @@ def fill(key, value):
     adb("shell", "input", "keyevent", "4")
 
 
+# Читает текст статуса калькулятора.
 def status():
     for _ in range(4):
         tree = hierarchy()
@@ -74,22 +81,26 @@ def status():
     raise AssertionError("Result panel is absent")
 
 
+# Нажимает кнопку расчёта и читает состояние интерфейса.
 def calculate():
     tap("calculate")
     return status()
 
 
+# Проверяет условие и записывает результат успешной проверки.
 def check(condition, message):
     assert condition, message
     CHECKS.append(message)
     print("PASS " + message, flush=True)
 
 
+# Сохраняет снимок экрана устройства.
 def screenshot(name):
     data = subprocess.check_output([str(ADB), "exec-out", "screencap", "-p"])
     (OUT / (name + ".png")).write_bytes(data)
 
 
+# Проверяет, что оба ожидаемых значения видны на экране.
 def answer(surface, volume):
     tree = hierarchy()
     visible = {field.get("text").replace("\u00a0", "").replace("\u202f", "")
@@ -100,6 +111,7 @@ def answer(surface, volume):
 class FailureFixture(BaseHTTPRequestHandler):
     mode = "http"
 
+    # Возвращает ошибочный ответ или задержку для проверки клиента.
     def do_POST(self):
         self.rfile.read(int(self.headers.get("Content-Length", "0")))
         if self.mode == "timeout":
@@ -112,10 +124,12 @@ class FailureFixture(BaseHTTPRequestHandler):
         except OSError:
             pass
 
+    # Отключает журнал запросов тестового сервера.
     def log_message(self, format, *args):
         pass
 
 
+# Запускает сценарии проверки приложения и сохраняет результаты.
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     results = OUT / "ui-results.json"

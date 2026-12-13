@@ -19,7 +19,8 @@
     <string name="result_format">Площадь поверхности: %1$.6g\nОбъём: %2$.6g</string>
     <string name="input_error">Введите три числа больше 0 и не больше 1 000 000.</string>
     <string name="url_error">Укажите HTTPS-адрес сервиса без логина, пароля, параметров и фрагмента.</string>
-    <string name="network_error">Сервер недоступен. Проверьте адрес, сеть и запуск сервиса.</string>
+    <string name="offline_error">Нет подключения к сети. Включите Wi‑Fi или мобильные данные и повторите расчёт.</string>
+    <string name="network_error">Сервер недоступен. Проверьте адрес и запуск сервиса.</string>
     <string name="tls_error">Не удалось проверить сертификат HTTPS-сервера. Проверьте адрес и сертификат.</string>
     <string name="http_error">Сервер отклонил запрос. Код HTTP: %1$d</string>
     <string name="response_error">Сервер вернул некорректный ответ.</string>

@@ -12,6 +12,7 @@ tls = ssl.create_default_context(cafile=str(root / '.local/ca.pem'))
 url = 'https://localhost:8443/solve.php'
 results = []
 
+# Отправляет HTTPS-запрос и сверяет статус и флаг ответа.
 def request(data, expected=200, method='POST', mime='application/x-www-form-urlencoded'):
     body = urllib.parse.urlencode(data).encode()
     req = urllib.request.Request(url, body if method != 'GET' else None,

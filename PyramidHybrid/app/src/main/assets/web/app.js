@@ -1,5 +1,6 @@
 "use strict";
 
+// Загружает подписи, восстанавливает форму и привязывает её обработчики.
 async function start() {
     const labelsResponse = await fetch("strings.xml");
     const labelsXml = new DOMParser().parseFromString(
@@ -26,11 +27,13 @@ async function start() {
     });
     let answer = null;
 
+    // Проверяет, что площадь и объём являются положительными конечными числами.
     function validAnswer(result) {
         return result && [result.surface, result.volume].every(
             value => Number.isFinite(value) && value > 0);
     }
 
+    // Обновляет статус и отображает сохранённый результат.
     function render(message, error = false) {
         status.textContent = message;
         status.classList.toggle("error", error);
@@ -69,6 +72,7 @@ async function start() {
     render(answer ? strings.done : strings.ready);
     calculate.disabled = false;
 
+    // Сбрасывает результат после изменения размеров.
     form.addEventListener("input", event => {
         event.target.removeAttribute("aria-invalid");
         answer = null;
@@ -76,6 +80,7 @@ async function start() {
         save();
     });
 
+    // Проверяет размеры, отправляет запрос и обрабатывает ответ.
     form.addEventListener("submit", async event => {
         event.preventDefault();
         if (calculate.disabled) return;

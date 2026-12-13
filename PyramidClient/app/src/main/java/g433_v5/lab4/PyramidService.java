@@ -17,8 +17,10 @@ final class PyramidService {
     private volatile HttpsURLConnection active;
     private volatile boolean cancelled;
 
+    /** Сохраняет контекст приложения для доступа к ресурсам. */
     PyramidService(Context context) { this.context = context.getApplicationContext(); }
 
+    /** Проверяет формат HTTPS-адреса сервиса. */
     boolean validEndpoint(String value) {
         try {
             Uri uri = Uri.parse(value);
@@ -31,6 +33,7 @@ final class PyramidService {
         } catch (IllegalArgumentException e) { return false; }
     }
 
+    /** Отправляет размеры по HTTPS и проверяет числовой ответ сервера. */
     double[] calculate(String endpoint, double a, double b, double h)
             throws IOException, JSONException, HttpFailure {
         HttpsURLConnection connection = (HttpsURLConnection) new URL(endpoint).openConnection();
@@ -80,6 +83,7 @@ final class PyramidService {
         } finally { connection.disconnect(); active = null; }
     }
 
+    /** Отмечает запрос как отменённый и закрывает активное соединение. */
     void cancel() {
         cancelled = true;
         HttpsURLConnection connection = active;
@@ -89,6 +93,7 @@ final class PyramidService {
     /** HTTP status is retained so transport errors are distinguishable from bad JSON. */
     static final class HttpFailure extends Exception {
         final int code;
+        /** Сохраняет HTTP-код неуспешного ответа. */
         HttpFailure(int code) { this.code = code; }
     }
 }

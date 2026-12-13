@@ -22,6 +22,7 @@ import java.util.Map;
 public class MainActivity extends Activity {
     private WebView web;
 
+    /** Настраивает нативный экран, диалог авторов и WebView. */
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
@@ -38,6 +39,7 @@ public class MainActivity extends Activity {
         loadPage();
     }
 
+    /** Настраивает WebView и открывает встроенную страницу калькулятора. */
     @SuppressLint("SetJavaScriptEnabled") // Only the four bundled assets run in this WebView.
     private void loadPage() {
         String page = getString(R.string.page_url);
@@ -56,11 +58,13 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.setWebViewClient(new WebViewClient() {
+            /** Блокирует навигацию за пределы встроенной страницы. */
             @Override public boolean shouldOverrideUrlLoading(WebView view,
                                                               WebResourceRequest request) {
                 return !page.equals(request.getUrl().toString());
             }
 
+            /** Отдаёт файлы калькулятора из ресурсов приложения. */
             @Override public WebResourceResponse shouldInterceptRequest(
                     WebView view, WebResourceRequest request) {
                 String file = assets.get(request.getUrl().toString());
@@ -80,6 +84,7 @@ public class MainActivity extends Activity {
         web.loadUrl(page);
     }
 
+    /** Удаляет WebView с экрана и освобождает его ресурсы. */
     @Override protected void onDestroy() {
         ((ViewGroup) web.getParent()).removeView(web);
         web.destroy();

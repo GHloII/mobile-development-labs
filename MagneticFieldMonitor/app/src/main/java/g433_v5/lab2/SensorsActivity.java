@@ -12,6 +12,7 @@ import java.util.List;
 
 /** Lists all sensors advertised by Android, including virtual sensors. */
 public class SensorsActivity extends Activity {
+    /** Заполняет экран списком датчиков и их характеристиками. */
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);

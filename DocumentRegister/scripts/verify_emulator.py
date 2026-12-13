@@ -15,9 +15,11 @@ out.mkdir(parents=True, exist_ok=True)
 package = 'com.g433_v5.lab3'
 passed = []
 
+# Выполняет команду ADB и возвращает её текстовый вывод.
 def run(*args):
     return subprocess.check_output([adb, *args], stderr=subprocess.STDOUT, timeout=35).decode('utf-8', errors='replace')
 
+# Получает свежую иерархию элементов экрана через UI Automator.
 def dump(name='working'):
     for attempt in range(3):
         run('shell', 'rm', '-f', '/sdcard/lab3.xml')
@@ -28,9 +30,11 @@ def dump(name='working'):
     run('pull', '/sdcard/lab3.xml', str(out/(name+'.xml')))
     return ET.parse(out/(name+'.xml')).getroot()
 
+# Собирает текст всех элементов из снимка экрана UI Automator.
 def texts(tree):
     return '\n'.join(n.get('text', '') for n in tree.iter('node'))
 
+# Находит элемент на экране и эмулирует нажатие.
 def tap(label=None, id=None):
     for _ in range(5):
         tree = dump()
@@ -44,6 +48,7 @@ def tap(label=None, id=None):
         run('shell','input','swipe','500','1800','500','750','300')
     raise AssertionError(f'Control not found: {label or id}')
 
+# Заменяет текст в указанном поле.
 def fill(id, value):
     tap(id=id)
     run('shell','input','keycombination','113','29')
@@ -51,21 +56,25 @@ def fill(id, value):
     if value: run('shell','input','text',shlex.quote(value.replace(' ', '%s')))
     run('shell','input','keyevent','4')
 
+# Сохраняет снимок экрана устройства.
 def shot(name):
     (out/(name+'.png')).write_bytes(subprocess.check_output([adb,'exec-out','screencap','-p']))
 
+# Копирует базу приложения и читает сохранённые записи.
 def rows():
     data = subprocess.check_output([adb,'exec-out','run-as',package,'cat','databases/documents.db'])
     path = out/'database.db'; path.write_bytes(data)
     with sqlite3.connect(path) as db:
         return db.execute('SELECT _id,document_type,employee,document_date FROM documents ORDER BY document_date,_id').fetchall()
 
+# Добавляет документ через форму приложения.
 def create(name, date, kind=0):
     tap(id='add')
     fill('employee',name);fill('date',date)
     if kind: tap(id='type');tap('Заявление')
     tap(id='save');time.sleep(.4)
 
+# Проверяет условие и записывает результат успешной проверки.
 def check(condition, name):
     assert condition,name
     passed.append(name)

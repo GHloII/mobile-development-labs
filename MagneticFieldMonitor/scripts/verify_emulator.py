@@ -4,7 +4,9 @@ root=Path(__file__).resolve().parents[1]
 sdk=Path(os.environ.get('ANDROID_SDK_ROOT') or os.environ.get('ANDROID_HOME') or Path.home()/'AppData/Local/Android/Sdk')
 adb=str(sdk/'platform-tools'/('adb.exe' if os.name=='nt' else 'adb'))
 out=root/'app/build/verification'; out.mkdir(parents=True,exist_ok=True)
+# Выполняет команду ADB и возвращает её текстовый вывод.
 def run(*args): return subprocess.check_output([adb,*args],stderr=subprocess.STDOUT).decode('utf-8',errors='replace')
+# Получает свежую иерархию элементов экрана через UI Automator.
 def dump(name):
     for attempt in range(3):
         run('shell','rm','-f','/sdcard/lab2.xml')
@@ -14,8 +16,11 @@ def dump(name):
     else: raise AssertionError('Fresh UI dump unavailable')
     run('pull','/sdcard/lab2.xml',str(out/(name+'.xml')))
     return ET.parse(out/(name+'.xml')).getroot()
+# Сохраняет снимок экрана устройства.
 def shot(name): (out/(name+'.png')).write_bytes(subprocess.check_output([adb,'exec-out','screencap','-p']))
+# Собирает текст всех элементов из снимка экрана UI Automator.
 def texts(r):return '\n'.join(n.get('text','') for n in r.iter('node'))
+# Находит элемент на экране и эмулирует нажатие.
 def tap(label):
     for _ in range(5):
         r=dump('working')

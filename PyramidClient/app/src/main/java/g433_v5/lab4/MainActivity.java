@@ -2,6 +2,7 @@ package g433_v5.lab4;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.net.ConnectivityManager;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
@@ -19,9 +20,11 @@ public class MainActivity extends Activity {
     private TextView status, result;
     private Button calculate;
     private PyramidService service;
+    private ConnectivityManager connectivity;
     private boolean busy;
     private volatile boolean disposed;
 
+    /** Настраивает экран калькулятора и восстанавливает результат. */
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
@@ -35,6 +38,7 @@ public class MainActivity extends Activity {
         result = findViewById(R.id.result);
         calculate = findViewById(R.id.calculate);
         service = new PyramidService(this);
+        connectivity = getSystemService(ConnectivityManager.class);
         calculate.setOnClickListener(view -> request());
         findViewById(R.id.about).setOnClickListener(view -> new AlertDialog.Builder(this)
                 .setTitle(R.string.about).setMessage(R.string.authors)
@@ -46,6 +50,7 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Читает число с точкой или запятой и проверяет допустимый диапазон. */
     private double positive(int id) {
         String text = ((EditText) findViewById(id)).getText().toString().trim().replace(',', '.');
         double value = Double.parseDouble(text);
@@ -53,6 +58,12 @@ public class MainActivity extends Activity {
         return value;
     }
 
+    /** Проверяет, доступна ли приложению активная сеть Android. */
+    private boolean hasNetwork() {
+        return connectivity != null && connectivity.getActiveNetwork() != null;
+    }
+
+    /** Проверяет форму, отправляет запрос в фоне и выводит результат. */
     private void request() {
         if (busy) return;
         final double a, b, h;
@@ -60,6 +71,10 @@ public class MainActivity extends Activity {
         catch (NumberFormatException e) { showError(getString(R.string.input_error)); return; }
         String endpoint = ((EditText) findViewById(R.id.endpoint)).getText().toString().trim();
         if (!service.validEndpoint(endpoint)) { showError(getString(R.string.url_error)); return; }
+        if (!hasNetwork()) {
+            showError(getString(R.string.offline_error));
+            return;
+        }
         busy = true;
         calculate.setEnabled(false);
         result.setText(R.string.empty);
@@ -72,7 +87,9 @@ public class MainActivity extends Activity {
             catch (SSLException e) { error = getString(R.string.tls_error); }
             catch (PyramidService.HttpFailure e) { error = getString(R.string.http_error, e.code); }
             catch (JSONException e) { error = getString(R.string.response_error); }
-            catch (IOException | IllegalArgumentException e) { error = getString(R.string.network_error); }
+            catch (IOException | IllegalArgumentException e) {
+                error = getString(hasNetwork() ? R.string.network_error : R.string.offline_error);
+            }
             final double[] completed = answer;
             final String message = error;
             runOnUiThread(() -> {
@@ -88,12 +105,14 @@ public class MainActivity extends Activity {
         });
     }
 
+    /** Очищает результат и показывает ошибку в статусе и уведомлении. */
     private void showError(String message) {
         result.setText(R.string.empty);
         status.setText(message);
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
+    /** Сохраняет результат, статус и признак незавершённого запроса. */
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putCharSequence(getString(R.string.state_result), result.getText());
         state.putCharSequence(getString(R.string.state_status), status.getText());
@@ -101,6 +120,7 @@ public class MainActivity extends Activity {
         super.onSaveInstanceState(state);
     }
 
+    /** Отменяет активный запрос и останавливает рабочий поток. */
     @Override protected void onDestroy() {
         disposed = true;
         service.cancel();

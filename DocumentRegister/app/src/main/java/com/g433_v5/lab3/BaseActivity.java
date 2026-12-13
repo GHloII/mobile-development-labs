@@ -8,6 +8,7 @@ import android.widget.Toast;
 
 /** Shared handling of system bars and short database error messages. */
 abstract class BaseActivity extends Activity {
+    /** Добавляет к отступам экрана размеры системных панелей и клавиатуры. */
     protected void applyInsets() {
         View root = findViewById(R.id.root);
         int left = root.getPaddingLeft(), top = root.getPaddingTop();
@@ -22,5 +23,6 @@ abstract class BaseActivity extends Activity {
         root.requestApplyInsets();
     }
 
+    /** Показывает уведомление по идентификатору строки. */
     protected void message(int resource) { Toast.makeText(this, resource, Toast.LENGTH_LONG).show(); }
 }

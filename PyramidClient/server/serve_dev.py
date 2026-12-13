@@ -1,6 +1,6 @@
 """Local HTTPS gateway -> real PHP built-in server on loopback, for lab demonstration.
 
-Usage: python serve_dev.py --php C:/path/php.exe
+Usage: python serve_dev.py --php C:/path/php.exe [--gui]
 Then: adb reverse tcp:8443 tcp:8443
 Not a production web server. Use Apache/Nginx with valid TLS for deployment.
 """
@@ -10,16 +10,14 @@ import argparse
 import http.client
 import ssl
 import subprocess
-import time
+from threading import Event, Thread
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--php', required=True)
-    args = parser.parse_args()
+# Запускает PHP и HTTPS-шлюз до сигнала остановки.
+def serve(php_path, stop, ready, log):
     root = Path(__file__).resolve().parent
-    # PHP's unencrypted development listener is accessible only on host loopback.
-    php = subprocess.Popen([args.php, '-S', '127.0.0.1:8084', '-t', str(root)])
+
     class Gateway(BaseHTTPRequestHandler):
+        # Передаёт запрос к PHP и возвращает клиенту его ответ.
         def forward(self):
             if self.path != '/solve.php':
                 self.send_error(404)
@@ -50,21 +48,85 @@ def main():
                 self.send_error(502)
             finally:
                 connection.close()
+        # Передаёт строки журнала шлюза получателю сообщений.
+        def log_message(self, format, *args):
+            log('[HTTPS] ' + (format % args))
+
         do_POST = forward
         do_GET = forward
         do_PUT = forward
-    try:
-        time.sleep(.5)
-        if php.poll() is not None: raise RuntimeError('PHP did not start')
-        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        tls.minimum_version = ssl.TLSVersion.TLSv1_2
-        tls.load_cert_chain(root / '.local/server.pem', root / '.local/server-key.pem')
-        with ThreadingHTTPServer(('127.0.0.1', 8443), Gateway) as server:
-            server.socket = tls.wrap_socket(server.socket, server_side=True)
-            print('HTTPS ready: https://localhost:8443/solve.php', flush=True)
-            server.serve_forever()
-    finally:
-        php.terminate()
-        php.wait(timeout=5)
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.minimum_version = ssl.TLSVersion.TLSv1_2
+    tls.load_cert_chain(root / '.local/server.pem', root / '.local/server-key.pem')
+    with ThreadingHTTPServer(('127.0.0.1', 8443), Gateway) as server:
+        # Handshake in the request thread so it cannot block server shutdown.
+        server.socket = tls.wrap_socket(server.socket, server_side=True,
+                                        do_handshake_on_connect=False)
+        php = subprocess.Popen(
+            [php_path, '-S', '127.0.0.1:8084', '-t', str(root)],
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
+        reader = Thread(target=read_php_log, args=(php, log))
+        reader.start()
+        try:
+            if stop.wait(.5):
+                return
+            if php.poll() is not None:
+                raise RuntimeError('PHP не запустился. Проверьте журнал.')
+            gateway = Thread(target=server.serve_forever)
+            gateway.start()
+            try:
+                ready.set()
+                log('[HTTPS] https://localhost:8443/solve.php')
+                while not stop.wait(.25):
+                    if php.poll() is not None:
+                        raise RuntimeError('Процесс PHP завершился.')
+            finally:
+                server.shutdown()
+                gateway.join()
+        finally:
+            stop_php(php)
+            reader.join()
+            php.stdout.close()
+            log('Сервер остановлен.')
 
-if __name__ == '__main__': main()
+
+# Передаёт стандартный вывод и ошибки PHP в общий журнал.
+def read_php_log(php, log):
+    for line in php.stdout:
+        log('[PHP] ' + line.rstrip())
+
+
+# Завершает дочерний процесс PHP и дожидается освобождения ресурсов.
+def stop_php(php):
+    if php.poll() is None:
+        php.terminate()
+        try:
+            php.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            php.kill()
+            php.wait()
+
+
+# Выбирает режим запуска стенда: консоль или окно управления.
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--php', required=True)
+    parser.add_argument('--gui', action='store_true')
+    args = parser.parse_args()
+    if args.gui:
+        from server_window import show_controls
+        show_controls(args.php, serve)
+        return
+    try:
+        serve(args.php, Event(), Event(), console_log)
+    except KeyboardInterrupt:
+        pass
+
+
+# Печатает сообщения сервера в консоли сразу после получения.
+def console_log(message):
+    print(message, flush=True)
+
+
+if __name__ == '__main__':
+    main()

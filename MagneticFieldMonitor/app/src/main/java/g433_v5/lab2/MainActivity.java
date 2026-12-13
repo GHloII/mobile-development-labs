@@ -22,6 +22,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private boolean running = true;
     private boolean registered;
 
+    /** Настраивает экран измерений, выбирает магнитометр и подключает кнопки. */
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -87,6 +88,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 .setPositiveButton(R.string.close, null).show());
     }
 
+    /** Возобновляет измерения, если пользователь их не остановил. */
     @Override
     protected void onResume() {
         super.onResume();
@@ -95,6 +97,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         else if (magnet != null) status.setText(R.string.stopped);
     }
 
+    /** Обновляет подпись кнопки по состоянию измерений. */
     private void updateToggleText() {
         if (running) {
             toggle.setText(R.string.stop);
@@ -103,6 +106,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
+    /** Подписывается на показания магнитометра. */
     private void startListening() {
         if (magnet == null || registered) return;
 
@@ -116,6 +120,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
+    /** Отписывается от показаний и обновляет статус. */
     private void stopListening() {
         if (manager != null) manager.unregisterListener(this);
         registered = false;
@@ -123,18 +128,21 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (magnet != null) status.setText(R.string.stopped);
     }
 
+    /** Останавливает получение показаний, когда экран уходит с переднего плана. */
     @Override
     protected void onPause() {
         stopListening();
         super.onPause();
     }
 
+    /** Сохраняет состояние переключателя измерений. */
     @Override
     protected void onSaveInstanceState(Bundle state) {
         state.putBoolean(getString(R.string.state_running), running);
         super.onSaveInstanceState(state);
     }
 
+    /** Проверяет показания и выводит три компоненты и модуль поля. */
     @Override
     public void onSensorChanged(SensorEvent event) {
         if (!registered || event.sensor.getType() != Sensor.TYPE_MAGNETIC_FIELD) return;
@@ -153,11 +161,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         showAccuracy(event.accuracy);
     }
 
+    /** Обновляет точность по событию магнитометра. */
     @Override
     public void onAccuracyChanged(Sensor sensor, int value) {
         if (sensor.getType() == Sensor.TYPE_MAGNETIC_FIELD) showAccuracy(value);
     }
 
+    /** Преобразует код точности в подпись на экране. */
     private void showAccuracy(int value) {
         String[] labels = getResources().getStringArray(R.array.accuracy_labels);
 

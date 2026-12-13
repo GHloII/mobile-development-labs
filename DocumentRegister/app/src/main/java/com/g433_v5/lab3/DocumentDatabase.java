@@ -13,6 +13,7 @@ final class DocumentDatabase extends SQLiteOpenHelper {
     private final Context context;
     private final String table, id, type, employee, date;
 
+    /** Настраивает помощник SQLite и загружает имена таблицы и столбцов. */
     DocumentDatabase(Context context) {
         super(context, context.getString(R.string.db_name), null, 1);
         this.context = context.getApplicationContext();
@@ -23,15 +24,18 @@ final class DocumentDatabase extends SQLiteOpenHelper {
         date = context.getString(R.string.col_date);
     }
 
+    /** Создаёт таблицу документов при первом открытии базы. */
     @Override public void onCreate(SQLiteDatabase db) {
         db.execSQL(context.getString(R.string.sql_create, table, id, type, employee, date));
     }
 
+    /** Отклоняет переход на новую версию без миграции. */
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         // Version 1 has no migration yet; never silently delete user data.
         throw new IllegalStateException(context.getString(R.string.migration_error));
     }
 
+    /** Читает документы в порядке даты и идентификатора. */
     List<DocumentEntry> load() {
         List<DocumentEntry> result = new ArrayList<>();
         String order = context.getString(R.string.sql_order, date, id);
@@ -41,6 +45,7 @@ final class DocumentDatabase extends SQLiteOpenHelper {
         return result;
     }
 
+    /** Ищет документ по идентификатору. */
     DocumentEntry find(long key) {
         try (Cursor cursor = getReadableDatabase().query(table, null,
                 context.getString(R.string.sql_id_where, id),
@@ -49,6 +54,7 @@ final class DocumentDatabase extends SQLiteOpenHelper {
         }
     }
 
+    /** Преобразует текущую строку курсора в запись документа. */
     private DocumentEntry read(Cursor cursor) {
         return new DocumentEntry(cursor.getLong(cursor.getColumnIndexOrThrow(id)),
                 cursor.getInt(cursor.getColumnIndexOrThrow(type)),
@@ -56,6 +62,7 @@ final class DocumentDatabase extends SQLiteOpenHelper {
                 cursor.getString(cursor.getColumnIndexOrThrow(date)));
     }
 
+    /** Добавляет новый документ или обновляет запись по идентификатору. */
     boolean save(long key, int kind, String name, String isoDate) {
         ContentValues values = new ContentValues();
         values.put(type, kind);
@@ -68,10 +75,12 @@ final class DocumentDatabase extends SQLiteOpenHelper {
                 new String[]{Long.toString(key)}) == 1;
     }
 
+    /** Удаляет одну запись по идентификатору. */
     boolean delete(long key) {
         return getWritableDatabase().delete(table, context.getString(R.string.sql_id_where, id),
                 new String[]{Long.toString(key)}) == 1;
     }
 
+    /** Удаляет все документы из таблицы. */
     void clear() { getWritableDatabase().delete(table, null, null); }
 }

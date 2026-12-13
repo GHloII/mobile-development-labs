@@ -17,6 +17,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 public class MainActivity extends AppCompatActivity {
 
+    /** Настраивает экран и обработчики кнопок. */
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -55,6 +56,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
 
+    /** Сохраняет статус и результат расчёта при пересоздании экрана. */
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
@@ -77,6 +79,7 @@ public class MainActivity extends AppCompatActivity {
                         getString(R.string.result_empty)));
     }
 
+    /** Читает и проверяет положительное конечное число. */
     private double readPositive(EditText input) {
         double value = Double.parseDouble(input.getText().toString().trim());
         if (!Double.isFinite(value) || value <= 0) {

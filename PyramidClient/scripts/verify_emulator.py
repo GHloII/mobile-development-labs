@@ -16,9 +16,11 @@ out = root/'app/build/verification'; out.mkdir(parents=True, exist_ok=True)
 package = 'g433_v5.lab4'
 passed = []
 
+# Выполняет команду ADB и возвращает её текстовый вывод.
 def run(*args):
     return subprocess.check_output([adb, *args], stderr=subprocess.STDOUT, timeout=35).decode('utf-8', errors='replace')
 
+# Получает свежую иерархию элементов экрана через UI Automator.
 def dump(name='working'):
     for _ in range(3):
         run('shell', 'rm', '-f', '/sdcard/lab4.xml')
@@ -29,8 +31,10 @@ def dump(name='working'):
     run('pull', '/sdcard/lab4.xml', str(out/(name+'.xml')))
     return ET.parse(out/(name+'.xml')).getroot()
 
+# Собирает текст всех элементов из снимка экрана UI Automator.
 def texts(tree): return '\n'.join(n.get('text','') for n in tree.iter('node'))
 
+# Находит элемент на экране и эмулирует нажатие.
 def tap(id):
     for attempt in range(9):
         tree = dump()
@@ -46,23 +50,28 @@ def tap(id):
         run('shell','input','swipe','500',start,'500',end,'250')
     raise AssertionError('Control not found '+id)
 
+# Заменяет текст в указанном поле.
 def fill(id, value):
     tap(id)
     run('shell','input','keycombination','113','29');run('shell','input','keyevent','67')
     if value: run('shell','input','text',shlex.quote(value))
     run('shell','input','keyevent','4')
 
+# Сохраняет снимок экрана устройства.
 def shot(name): (out/(name+'.png')).write_bytes(subprocess.check_output([adb,'exec-out','screencap','-p']))
+# Проверяет условие и записывает результат успешной проверки.
 def check(condition, name):
     assert condition, name
     passed.append(name)
     (out/'ui-progress.json').write_text(json.dumps(passed,ensure_ascii=False),encoding='utf-8')
     print('PASS: '+name,flush=True)
+# Нажимает кнопку расчёта и читает состояние интерфейса.
 def calculate():
     tap('calculate');time.sleep(.8);tap('result')
     return texts(dump())
 
 class Fixture(BaseHTTPRequestHandler):
+    # Возвращает ошибочный ответ или задержку для проверки клиента.
     def do_POST(self):
         self.rfile.read(int(self.headers.get('Content-Length',0)))
         if self.path == '/slow': time.sleep(11)
@@ -70,8 +79,10 @@ class Fixture(BaseHTTPRequestHandler):
         self.send_header('Content-Type','application/json');self.end_headers()
         try: self.wfile.write(b'{broken json')
         except OSError: pass
+    # Отключает журнал запросов тестового сервера.
     def log_message(self,*args): pass
 
+# Запускает сценарии проверки приложения и сохраняет результаты.
 def main():
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(root/'server/.local/server.pem',root/'server/.local/server-key.pem')

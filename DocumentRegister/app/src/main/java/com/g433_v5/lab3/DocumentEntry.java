@@ -7,6 +7,7 @@ final class DocumentEntry {
     final String employee;
     final String date;
 
+    /** Создаёт неизменяемую запись документа. */
     DocumentEntry(long id, int type, String employee, String date) {
         this.id = id;
         this.type = type;

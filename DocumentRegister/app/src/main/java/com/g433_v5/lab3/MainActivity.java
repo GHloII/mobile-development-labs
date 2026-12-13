@@ -15,6 +15,7 @@ public class MainActivity extends BaseActivity {
     private DocumentDatabase database;
     private DocumentAdapter adapter;
 
+    /** Настраивает список документов и действия главного экрана. */
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
@@ -35,8 +36,10 @@ public class MainActivity extends BaseActivity {
                 .setPositiveButton(R.string.close, null).show());
     }
 
+    /** Перечитывает документы при возвращении на главный экран. */
     @Override protected void onResume() { super.onResume(); refresh(); }
 
+    /** Загружает документы и обновляет счётчик и состояние списка. */
     private void refresh() {
         try {
             List<DocumentEntry> data = database.load();
@@ -47,12 +50,14 @@ public class MainActivity extends BaseActivity {
         } catch (SQLiteException e) { message(R.string.db_error); }
     }
 
+    /** Открывает редактор выбранного документа. */
     private void edit(DocumentEntry entry) {
         Intent intent = new Intent(this, EditActivity.class);
         intent.putExtra(getString(R.string.extra_id), entry.id);
         startActivity(intent);
     }
 
+    /** Запрашивает подтверждение и удаляет выбранную запись. */
     private void confirmDelete(DocumentEntry entry) {
         String kind = getResources().getStringArray(R.array.document_types)[entry.type];
         new AlertDialog.Builder(this).setTitle(R.string.delete_title)
@@ -62,5 +67,6 @@ public class MainActivity extends BaseActivity {
                 }).show();
     }
 
+    /** Закрывает соединение списка с базой. */
     @Override protected void onDestroy() { database.close(); super.onDestroy(); }
 }

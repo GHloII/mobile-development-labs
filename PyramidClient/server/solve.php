@@ -5,6 +5,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
 
+// Отправляет статус и JSON, затем завершает запрос.
 function reply(int $status, array $body): never {
     http_response_code($status);
     echo json_encode($body, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);

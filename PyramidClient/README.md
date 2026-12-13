@@ -31,6 +31,14 @@ The gateway forwards only `/solve.php`. It does not implement the mathematics.
 Nothing is deployed publicly by these steps. Regenerating the certificate requires
 rebuilding/reinstalling the debug APK. Never commit `.local` private keys.
 
+### Start, stop and view logs
+
+Run `python server/serve_dev.py --php C:/path/to/php.exe --gui` to open the local
+control window. It requires Python with Tk support. Click **Запустить** to start
+both processes and **Остановить** to stop them. The window shows PHP and HTTPS
+gateway logs. Closing the window also stops the server. In console mode omit
+`--gui`, read the same logs in the terminal and press Ctrl+C to stop.
+
 ## HTTPS and deployment
 
 Cleartext traffic is disabled. No permissive hostname verifier or trust manager is
@@ -55,7 +63,10 @@ server-side too. Positive results that underflow floating-point storage are reje
 
 The app uses an executor with connect/read timeouts of 8 seconds, disables
 redirects, caps response size, validates the JSON result and resets its button
-after errors. Rotation saves fields and completed output; an in-flight request is
+after errors. The client checks for an active Android network before sending.
+If there is no network, it shows a separate message immediately. If the network
+is available and the server cannot be reached, it reports that the server is
+unavailable. Rotation saves fields and completed output; an in-flight request is
 cancelled and a retry message is shown. It does not silently recalculate locally.
 
 See [test results](TESTING.md) and [report](../reports/lab4-report.docx).

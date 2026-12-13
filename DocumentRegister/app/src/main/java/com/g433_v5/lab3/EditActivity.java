@@ -21,6 +21,7 @@ public class EditActivity extends BaseActivity {
     private Spinner type;
     private DateTimeFormatter format;
 
+    /** Открывает форму нового или существующего документа и привязывает кнопки. */
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_edit);
@@ -59,12 +60,14 @@ public class EditActivity extends BaseActivity {
                 }).show());
     }
 
+    /** Читает дату из формы и проверяет диапазон лет. */
     private LocalDate readDate() {
         LocalDate value = LocalDate.parse(date.getText().toString().trim(), format);
         if (value.getYear() < 1900 || value.getYear() > 2100) throw new IllegalArgumentException();
         return value;
     }
 
+    /** Открывает календарь и подставляет выбранную дату в форму. */
     private void chooseDate() {
         LocalDate initial;
         try { initial = readDate(); } catch (DateTimeException | IllegalArgumentException e) { initial = LocalDate.now(); }
@@ -80,6 +83,7 @@ public class EditActivity extends BaseActivity {
         picker.show();
     }
 
+    /** Проверяет данные формы и сохраняет документ в SQLite. */
     private void save() {
         employee.setError(null); date.setError(null);
         String name = employee.getText().toString().trim();
@@ -98,5 +102,6 @@ public class EditActivity extends BaseActivity {
         } catch (SQLiteException e) { message(R.string.db_error); }
     }
 
+    /** Закрывает соединение редактора с базой. */
     @Override protected void onDestroy() { database.close(); super.onDestroy(); }
 }
