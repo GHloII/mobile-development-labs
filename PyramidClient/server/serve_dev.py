@@ -20,6 +20,39 @@ def serve(php_path, stop, ready, log, lan_ip=None):
 
     # Обрабатывает HTTPS-запросы и передаёт их локальному PHP-сервису.
     class Gateway(BaseHTTPRequestHandler):
+        # Отдаёт разрешённые веб-файлы пятой лабораторной с общего HTTPS-сервера.
+        def serve_page(self):
+            files = {
+                '/lab5/index.html': 'text/html; charset=utf-8',
+                '/lab5/style.css': 'text/css; charset=utf-8',
+                '/lab5/app.js': 'application/javascript; charset=utf-8',
+                '/lab5/jquery-3.7.1.min.js': 'application/javascript; charset=utf-8',
+                '/lab5/strings.xml': 'application/xml; charset=utf-8',
+            }
+            content_type = files.get(self.path)
+            if content_type is None:
+                self.send_error(404)
+                return
+            try:
+                data = (root / self.path.lstrip('/')).read_bytes()
+            except OSError:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header('Content-Type', content_type)
+            self.send_header('Content-Length', str(len(data)))
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.end_headers()
+            self.wfile.write(data)
+
+        # Принимает GET веб-страницы и GET к PHP для проверки метода API.
+        def do_GET(self):
+            if self.path.startswith('/lab5/'):
+                self.serve_page()
+            else:
+                self.forward()
+
         # Передаёт запрос к PHP и возвращает клиенту его ответ.
         def forward(self):
             # Проверяем путь и допустимый размер тела запроса.
@@ -59,7 +92,6 @@ def serve(php_path, stop, ready, log, lan_ip=None):
 
         # Все поддерживаемые методы проходят через общий обработчик.
         do_POST = forward
-        do_GET = forward
         do_PUT = forward
     # Настраиваем TLS с локальным сертификатом и ключом.
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
@@ -88,8 +120,10 @@ def serve(php_path, stop, ready, log, lan_ip=None):
             try:
                 ready.set()
                 log('[HTTPS] https://localhost:8443/solve.php')
+                log('[HTTPS] https://localhost:8443/lab5/index.html')
                 if lan_ip:
                     log(f'[HTTPS] Wi-Fi: https://{lan_ip}:8443/solve.php')
+                    log(f'[HTTPS] Lab 5: https://{lan_ip}:8443/lab5/index.html')
                 while not stop.wait(.25):
                     if php.poll() is not None:
                         raise RuntimeError('Процесс PHP завершился.')

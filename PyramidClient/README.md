@@ -27,7 +27,8 @@ Python is used only for development TLS setup and the gateway, not by Android.
 5. Install/run `app/build/outputs/apk/debug/app-debug.apk`, keep the default
    `https://localhost:8443/solve.php`, enter `6, 6, 4`, calculate: `96`, `48`.
 
-The gateway forwards only `/solve.php`. It does not implement the mathematics.
+The gateway forwards `/solve.php` to PHP and serves the five Lab 5 web resources
+from `server/lab5/` via HTTPS.
 Nothing is deployed publicly by these steps. Regenerating the certificate requires
 rebuilding/reinstalling both debug APKs if both apps are used. Never commit `.local` private keys.
 

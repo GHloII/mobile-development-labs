@@ -11,16 +11,13 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import java.net.URI;
 import java.net.URISyntaxException;
-import android.webkit.MimeTypeMap;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
+import android.webkit.WebResourceError;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
+import android.widget.Toast;
 
 /** Размещает веб-калькулятор в Android и управляет жизненным циклом WebView. */
 public class MainActivity extends Activity {
@@ -85,25 +82,14 @@ public class MainActivity extends Activity {
         getPreferences(MODE_PRIVATE).edit().putString("endpoint", origin + "/solve.php").apply();
         getSystemService(InputMethodManager.class).hideSoftInputFromWindow(endpoint.getWindowToken(), 0);
         endpoint.clearFocus();
-        if (!origin.equals(currentOrigin)) {
-            currentOrigin = origin;
-            web.stopLoading();
-            loadPage(origin + "/lab5/index.html");
-        }
+        currentOrigin = origin;
+        web.stopLoading();
+        loadPage(origin + "/lab5/index.html");
     }
 
-    /** Настраивает WebView и открывает встроенную страницу калькулятора. */
-    @SuppressLint("SetJavaScriptEnabled") // JavaScript нужен для встроенного калькулятора.
+    /** Настраивает WebView для загрузки серверной страницы по HTTPS. */
+    @SuppressLint("SetJavaScriptEnabled") // JavaScript нужен для серверной веб-формы.
     private void loadPage(String page) {
-        // Составляем список разрешённых локальных файлов и их HTTPS-адресов.
-        String prefix = page.substring(0, page.lastIndexOf('/') + 1);
-        String directory = getString(R.string.asset_directory);
-        String encoding = getString(R.string.asset_encoding);
-        Map<String, String> assets = new HashMap<>();
-        for (String name : getResources().getStringArray(R.array.page_assets)) {
-            assets.put(prefix + name, name);
-        }
-
         // Включаем JavaScript и хранилище формы, ограничиваем доступ к файлам.
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -111,33 +97,34 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        // Клиент WebView управляет переходами и выдаёт локальные ресурсы.
+
         web.setWebViewClient(new WebViewClient() {
-            /** Блокирует навигацию за пределы встроенной страницы. */
+            /** Разрешает навигацию только на страницу калькулятора. */
             @Override public boolean shouldOverrideUrlLoading(WebView view,
                                                               WebResourceRequest request) {
                 return !page.equals(request.getUrl().toString());
             }
 
-            /** Отдаёт файлы калькулятора из ресурсов приложения. */
-            @Override public WebResourceResponse shouldInterceptRequest(
-                    WebView view, WebResourceRequest request) {
-                String file = assets.get(request.getUrl().toString());
-                // Локальная страница использует тот же HTTPS-адрес сервиса.
-                if (file == null) return null;
-                // Определяем MIME-тип по расширению для правильной загрузки ресурса.
-                String extension = file.substring(file.lastIndexOf('.') + 1);
-                String mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
-                try {
-                    return new WebResourceResponse(mime, encoding,
-                            getAssets().open(directory + file));
-                } catch (IOException e) {
-                    return new WebResourceResponse(mime, encoding,
-                            new ByteArrayInputStream(new byte[0]));
-                }
+            /** Показывает ошибку соединения при загрузке главной страницы. */
+            @Override public void onReceivedError(WebView view, WebResourceRequest request,
+                                                  WebResourceError error) {
+                if (request.isForMainFrame()) showPageError();
+            }
+
+            /** Показывает HTTP-ошибку загрузки главной страницы. */
+            @Override public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                                                      WebResourceResponse errorResponse) {
+                if (request.isForMainFrame()) showPageError();
             }
         });
+        // WebView получает HTML, CSS и JS с общего HTTPS-сервера.
         web.loadUrl(page);
+    }
+
+    /** Предлагает проверить адрес и повторить загрузку страницы кнопкой «Применить». */
+    private void showPageError() {
+        endpoint.setError(getString(R.string.page_error));
+        Toast.makeText(this, R.string.page_error, Toast.LENGTH_LONG).show();
     }
 
     /** Удаляет WebView с экрана и освобождает его ресурсы. */

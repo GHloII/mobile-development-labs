@@ -8,12 +8,5 @@
     <string name="apply_endpoint">Применить</string>
     <string name="endpoint_error">Введите HTTPS-адрес сервиса с путём /solve.php</string>
     <string name="page_url" translatable="false">https://localhost:8443/lab5/index.html</string>
-    <string name="asset_directory" translatable="false">web/</string>
-    <string name="asset_encoding" translatable="false">UTF-8</string>
-    <string-array name="page_assets" translatable="false">
-        <item>index.html</item>
-        <item>style.css</item>
-        <item>app.js</item>
-        <item>strings.xml</item>
-    </string-array>
+    <string name="page_error">Не удалось загрузить страницу. Проверьте сервер и нажмите «Применить».</string>
 </resources>

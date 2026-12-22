@@ -145,11 +145,24 @@ def main():
     try:
         adb("install", "-r", str(ROOT / "app/build/outputs/apk/debug/app-debug.apk"))
         adb("shell", "pm", "clear", PACKAGE)
+        # Открываем экран без сервера, затем проверяем повторную загрузку по адресу.
         adb("reverse", "tcp:8443", "tcp:8443")
+        adb("reverse", "--remove", "tcp:8443")
         adb("shell", "cmd", "window", "user-rotation", "lock", "0")
         adb("shell", "cmd", "uimode", "night", "no")
         adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
         time.sleep(1)
+        check(node(hierarchy(), "a") is None, "Server-hosted form unavailable without connection")
+        adb("reverse", "tcp:8443", "tcp:8443")
+        tap("apply_endpoint")
+        for _ in range(8):
+            control = node(hierarchy(), "calculate")
+            if control is not None and control.get("enabled") == "true":
+                break
+            time.sleep(.5)
+        else:
+            raise AssertionError("Server-hosted form did not load after retry")
+        check(node(hierarchy(), "a") is not None, "WebView loads form from HTTPS server after retry")
         # Проверяем пустые поля, контрольные ответы и допустимый диапазон.
         check("Заполните" in calculate(), "Empty form rejected")
         screenshot("empty")

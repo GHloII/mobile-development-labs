@@ -3,9 +3,7 @@
 // Загружает подписи, восстанавливает форму и привязывает её обработчики.
 async function start() {
     // Загружаем XML-ресурсы и преобразуем их в словарь строк.
-    const labelsResponse = await fetch("strings.xml");
-    const labelsXml = new DOMParser().parseFromString(
-        await labelsResponse.text(), "application/xml");
+    const labelsXml = await $.ajax({url: "strings.xml", dataType: "xml", timeout: 8000});
     const strings = Object.fromEntries(Array.from(
         labelsXml.querySelectorAll("string"),
         node => [node.getAttribute("name"), node.textContent]
@@ -85,7 +83,7 @@ async function start() {
     });
 
     // Проверяет размеры, отправляет запрос и обрабатывает ответ.
-    form.addEventListener("submit", async event => {
+    form.addEventListener("submit", event => {
         event.preventDefault();
         if (calculate.disabled) return;
         answer = null;
@@ -116,23 +114,15 @@ async function start() {
         calculate.disabled = true;
         fields.forEach(field => { field.readOnly = true; field.blur(); });
         render(strings.waiting);
-        // Ограничиваем ожидание ответа восемью секундами.
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 8000);
-        try {
-            // Отправляем размеры по HTTPS и проверяем HTTP-статус.
-            const response = await fetch(strings.endpoint, {
-                method: strings.method,
-                body,
-                signal: controller.signal,
-                redirect: "error"
-            });
-            if (!response.ok) {
-                render(strings.http_error.replace("{code}", response.status), true);
-                return;
-            }
+        // jQuery отправляет асинхронный POST и ограничивает ожидание восемью секундами.
+        $.ajax({
+            url: strings.endpoint,
+            method: strings.method,
+            data: body.toString(),
+            dataType: "json",
+            timeout: 8000
+        }).done(payload => {
             // Проверяем JSON сервера, отображаем и сохраняем результат.
-            const payload = await response.json();
             if (payload?.ok !== true || !validAnswer(payload.res)) {
                 render(strings.response_error, true);
                 return;
@@ -140,18 +130,18 @@ async function start() {
             answer = payload.res;
             render(strings.done);
             save();
-        } catch (error) {
-            // Выбираем сообщение в зависимости от тайм-аута, JSON или сетевой ошибки.
-            const message = controller.signal.aborted ? strings.timeout
-                    : error instanceof SyntaxError ? strings.response_error
+        }).fail((response, status) => {
+            // Различаем HTTP-ошибку, тайм-аут, некорректный JSON и отсутствие связи.
+            const message = status === "timeout" ? strings.timeout
+                    : response.status >= 400 ? strings.http_error.replace("{code}", response.status)
+                    : status === "parsererror" ? strings.response_error
                     : strings.network_error;
             render(message, true);
-        } finally {
-            // Снимаем таймер и разблокируем форму при любом исходе.
-            clearTimeout(timer);
+        }).always(() => {
+            // Разблокируем форму при любом исходе запроса.
             fields.forEach(field => { field.readOnly = false; });
             calculate.disabled = false;
-        }
+        });
     });
 }
 

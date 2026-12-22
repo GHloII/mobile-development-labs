@@ -72,7 +72,7 @@ for project in (root.parent, root.parent.parent / 'PyramidHybrid'):
     (resources / 'xml').mkdir(parents=True, exist_ok=True)
     (resources / 'xml/debug_network_security.xml').write_text(network_config, encoding='utf-8')
 
-# WebView открывает встроенную страницу с того же HTTPS-адреса, что и PHP.
+# WebView открывает серверную страницу с того же HTTPS-адреса, что и PHP.
 # Переопределяем адрес только в debug-сборке; AJAX использует относительный /solve.php.
 hybrid_values = root.parent.parent / 'PyramidHybrid/app/src/debug/res/values'
 hybrid_values.mkdir(parents=True, exist_ok=True)
