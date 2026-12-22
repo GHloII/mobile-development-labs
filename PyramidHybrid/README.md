@@ -31,6 +31,7 @@ IP below with the computer's actual Wi-Fi IPv4 address (from `ipconfig` on Windo
    `https://10.65.167.137:8443/solve.php`) and click **Применить**.
    The address is saved and WebView reloads the server page with the matching origin.
    The server must have a trusted certificate for the selected address.
+   For certificate diagnostics see [Lab 4](../PyramidClient/README.md#diagnose-certificate-errors).
    Enter dimensions and calculate.
    Lab 4 can use the same running server and certificate at the same time.
 

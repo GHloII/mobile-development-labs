@@ -29,7 +29,7 @@ ca = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(
       .add_extension(x509.KeyUsage(False, False, False, False, False, True, True, False, False), critical=True)
       .sign(key, hashes.SHA256()))
 # Включаем localhost и, при необходимости, IP компьютера в сертификат.
-names = [x509.DNSName('localhost'), x509.IPAddress(ipaddress.ip_address('127.0.0.1'))]
+names = [x509.DNSName('localhost')]
 if args.lan_ip:
     names.append(x509.IPAddress(args.lan_ip))
 server_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -50,21 +50,22 @@ write_key(local / 'server-key.pem', server_key)
 (local / 'server.pem').write_bytes(server.public_bytes(serialization.Encoding.PEM))
 ca_bytes = ca.public_bytes(serialization.Encoding.PEM)
 (local / 'ca.pem').write_bytes(ca_bytes)
-# Разрешаем локальный CA для localhost и выбранного IP в обеих debug-сборках.
-domains = '        <domain includeSubdomains="false">localhost</domain>\n'
-if args.lan_ip:
-    domains += f'        <domain includeSubdomains="false">{args.lan_ip}</domain>\n'
-network_config = (
-    '<?xml version="1.0" encoding="utf-8"?>\n'
-    '<network-security-config>\n'
-    '    <base-config cleartextTrafficPermitted="false">\n'
-    '        <trust-anchors><certificates src="system" /></trust-anchors>\n'
-    '    </base-config>\n'
-    '    <domain-config cleartextTrafficPermitted="false">\n'
-    + domains +
-    '        <trust-anchors><certificates src="@raw/lab_ca" /></trust-anchors>\n'
-    '    </domain-config>\n'
-    '</network-security-config>\n')
+# Добавляем учебный CA через debug-overrides Android, независимо от имени узла.
+# Проверка IP/имени по SAN сертификата остаётся обязательной.
+network_config = """<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <debug-overrides>
+        <trust-anchors>
+            <certificates src="@raw/lab_ca" />
+        </trust-anchors>
+    </debug-overrides>
+</network-security-config>
+"""
 for project in (root.parent, root.parent.parent / 'PyramidHybrid'):
     resources = project / 'app/src/debug/res'
     (resources / 'raw').mkdir(parents=True, exist_ok=True)

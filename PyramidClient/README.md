@@ -64,14 +64,29 @@ the HTTPS gateway on the local network; use it on a trusted network.
 ## HTTPS and deployment
 
 Cleartext traffic is disabled. No permissive hostname verifier or trust manager is
-installed. The **debug** build trusts the local development CA for `localhost` and the
-optional IP supplied when generating the certificate.
+installed. The **debug** build trusts the local development CA through Android's
+`debug-overrides`. The server certificate is valid for `localhost` and the
+optional IP supplied when generating the certificate. Hostname checks stay enabled.
 The **release** source set contains no extra trust anchor/configuration and uses
 normal system certificate trust. For a physical phone, `adb reverse` also works
 over USB; otherwise deploy `solve.php` behind Apache/Nginx with a valid publicly
 trusted certificate, then enter its HTTPS URL in the app. Deploy only the PHP
 endpoint, not the local development scripts/key directory. A public server/account
 is not supplied by the coursework repository.
+
+### Diagnose certificate errors
+
+After generating the certificate and building both debug APKs, run from
+`PyramidClient`:
+
+```powershell
+python server/verify_certificates.py --lan-ip 10.65.167.137
+```
+
+Replace the example address with the actual computer IP. The script checks
+the server certificate's validity and SAN and compares the embedded CA in
+both APKs with the generated CA. Add `--check-server` while the HTTPS gateway
+is running to verify the certificate served by port 8443.
 
 ## API
 
