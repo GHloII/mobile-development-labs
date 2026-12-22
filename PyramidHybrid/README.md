@@ -14,12 +14,25 @@ The Android project uses framework APIs and has no external runtime libraries.
    The default page origin is `https://localhost:8443`. The page itself is read
    from APK assets. Its same-origin request to `/solve.php` reaches the server.
 
-The debug build trusts the same localhost development CA as Lab 4. If you
-regenerate that CA, copy the new public `lab_ca.pem` to this project's
-`app/src/debug/res/raw/` and rebuild. A release deployment requires a server
-with a system-trusted certificate. Set the `page_url` Android string to that
-HTTPS origin with the `/lab5/index.html` path and deploy `solve.php` at the
-origin's root.
+## Run over Wi-Fi (physical phone, no USB)
+
+Use the same PHP/HTTPS server as Lab 4. From the repository root, replace the example
+IP below with the computer's actual Wi-Fi IPv4 address (from `ipconfig` on Windows).
+
+1. `python -m pip install cryptography`
+2. `python PyramidClient/server/create_dev_certificate.py --lan-ip 10.65.167.137`
+3. Build Lab 5's debug APK and install it on the phone. The certificate script
+   writes the shared CA, debug trust settings and WebView page origin automatically.
+4. `python PyramidClient/server/serve_dev.py --php C:/php/php.exe --lan-ip 10.65.167.137 --gui`
+   and click **Запустить**. Permit inbound TCP 8443 on the hotspot network if needed.
+5. Open Lab 5 and calculate. The WebView sends its request to the configured IP.
+   Lab 4 can use the same running server and certificate at the same time.
+
+Regenerate the certificate with the current IP and rebuild both debug APKs if
+the computer's IP changes. Running the certificate script without `--lan-ip`
+restores the localhost setup for ADB reverse. For release builds, use a
+system-trusted HTTPS certificate, configure the main `page_url` string and deploy
+`solve.php` at the origin's root.
 
 ```powershell
 .\gradlew.bat :app:assembleDebug :app:lintDebug --no-daemon

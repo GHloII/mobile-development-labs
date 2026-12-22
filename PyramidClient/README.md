@@ -18,7 +18,7 @@ Use official PHP binaries: <https://www.php.net/downloads.php?os=windows>.
 Python is used only for development TLS setup and the gateway, not by Android.
 
 1. `python server/create_dev_certificate.py` creates a fresh local certificate,
-   private server key in ignored `server/.local`, and public debug trust anchor.
+   private server key in ignored `server/.local`, and public debug trust anchors for Labs 4 and 5.
 2. Build **after** generating the certificate:
    `.\gradlew.bat :app:assembleDebug :app:lintDebug --no-daemon`.
 3. `python server/serve_dev.py --php C:/path/to/php.exe` starts real PHP on host
@@ -29,7 +29,7 @@ Python is used only for development TLS setup and the gateway, not by Android.
 
 The gateway forwards only `/solve.php`. It does not implement the mathematics.
 Nothing is deployed publicly by these steps. Regenerating the certificate requires
-rebuilding/reinstalling the debug APK. Never commit `.local` private keys.
+rebuilding/reinstalling both debug APKs if both apps are used. Never commit `.local` private keys.
 
 ### Start, stop and view logs
 
@@ -55,7 +55,8 @@ Replace the example address below with that actual address.
 5. On the phone enter `https://192.168.43.100:8443/solve.php` in the endpoint
    field and calculate. No ADB reverse is required in this mode.
 
-If the computer's address changes, regenerate the certificate with the new IP,
+The certificate script also sets the Lab 5 WebView origin automatically for the
+same server. If the computer's address changes, regenerate the certificate with the new IP,
 restart the server, rebuild and reinstall the debug APK. The LAN option exposes
 the HTTPS gateway on the local network; use it on a trusted network.
 

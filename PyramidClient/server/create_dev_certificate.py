@@ -50,15 +50,11 @@ write_key(local / 'server-key.pem', server_key)
 (local / 'server.pem').write_bytes(server.public_bytes(serialization.Encoding.PEM))
 ca_bytes = ca.public_bytes(serialization.Encoding.PEM)
 (local / 'ca.pem').write_bytes(ca_bytes)
-target = root.parent / 'app/src/debug/res/raw/lab_ca.pem'
-target.parent.mkdir(parents=True, exist_ok=True)
-target.write_bytes(ca_bytes)
-# Разрешаем локальный CA только для localhost и указанного IP в debug-сборке.
+# Разрешаем локальный CA для localhost и выбранного IP в обеих debug-сборках.
 domains = '        <domain includeSubdomains="false">localhost</domain>\n'
 if args.lan_ip:
     domains += f'        <domain includeSubdomains="false">{args.lan_ip}</domain>\n'
-config = target.parent.parent / 'xml/debug_network_security.xml'
-config.write_text(
+network_config = (
     '<?xml version="1.0" encoding="utf-8"?>\n'
     '<network-security-config>\n'
     '    <base-config cleartextTrafficPermitted="false">\n'
@@ -68,8 +64,25 @@ config.write_text(
     + domains +
     '        <trust-anchors><certificates src="@raw/lab_ca" /></trust-anchors>\n'
     '    </domain-config>\n'
-    '</network-security-config>\n', encoding='utf-8')
+    '</network-security-config>\n')
+for project in (root.parent, root.parent.parent / 'PyramidHybrid'):
+    resources = project / 'app/src/debug/res'
+    (resources / 'raw').mkdir(parents=True, exist_ok=True)
+    (resources / 'raw/lab_ca.pem').write_bytes(ca_bytes)
+    (resources / 'xml').mkdir(parents=True, exist_ok=True)
+    (resources / 'xml/debug_network_security.xml').write_text(network_config, encoding='utf-8')
+
+# WebView открывает встроенную страницу с того же HTTPS-адреса, что и PHP.
+# Переопределяем адрес только в debug-сборке; AJAX использует относительный /solve.php.
+hybrid_values = root.parent.parent / 'PyramidHybrid/app/src/debug/res/values'
+hybrid_values.mkdir(parents=True, exist_ok=True)
+host = str(args.lan_ip) if args.lan_ip else 'localhost'
+(hybrid_values / 'dev_endpoint.xml').write_text(
+    '<?xml version="1.0" encoding="utf-8"?>\n'
+    '<resources>\n'
+    f'    <string name="page_url" translatable="false">https://{host}:8443/lab5/index.html</string>\n'
+    '</resources>\n', encoding='utf-8')
 if args.lan_ip:
     print(f'Wi-Fi endpoint: https://{args.lan_ip}:8443/solve.php')
 # Закрытый ключ CA не сохраняется; повторный запуск создаёт новый CA.
-print('Created local certificate and debug trust anchor. Rebuild app:assembleDebug.')
+print('Created shared debug certificate and Lab 5 endpoint. Rebuild both debug APKs.')
