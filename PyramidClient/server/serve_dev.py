@@ -7,13 +7,15 @@ Not a production web server. Use Apache/Nginx with valid TLS for deployment.
 from pathlib import Path
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 import argparse
+import ipaddress
+from functools import partial
 import http.client
 import ssl
 import subprocess
 from threading import Event, Thread
 
 # Запускает PHP и HTTPS-шлюз до сигнала остановки.
-def serve(php_path, stop, ready, log):
+def serve(php_path, stop, ready, log, lan_ip=None):
     root = Path(__file__).resolve().parent
 
     # Обрабатывает HTTPS-запросы и передаёт их локальному PHP-сервису.
@@ -63,7 +65,9 @@ def serve(php_path, stop, ready, log):
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.minimum_version = ssl.TLSVersion.TLSv1_2
     tls.load_cert_chain(root / '.local/server.pem', root / '.local/server-key.pem')
-    with ThreadingHTTPServer(('127.0.0.1', 8443), Gateway) as server:
+    # В режиме Wi-Fi шлюз слушает все IPv4-интерфейсы; PHP остаётся локальным.
+    bind_address = '0.0.0.0' if lan_ip else '127.0.0.1'
+    with ThreadingHTTPServer((bind_address, 8443), Gateway) as server:
         # Выполняем TLS-рукопожатие в потоке запроса, чтобы не мешать остановке.
         server.socket = tls.wrap_socket(server.socket, server_side=True,
                                         do_handshake_on_connect=False)
@@ -84,6 +88,8 @@ def serve(php_path, stop, ready, log):
             try:
                 ready.set()
                 log('[HTTPS] https://localhost:8443/solve.php')
+                if lan_ip:
+                    log(f'[HTTPS] Wi-Fi: https://{lan_ip}:8443/solve.php')
                 while not stop.wait(.25):
                     if php.poll() is not None:
                         raise RuntimeError('Процесс PHP завершился.')
@@ -120,13 +126,15 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--php', required=True)
     parser.add_argument('--gui', action='store_true')
+    parser.add_argument('--lan-ip', type=ipaddress.IPv4Address, help='IPv4 address of the computer on Wi-Fi')
     args = parser.parse_args()
+    launch = partial(serve, lan_ip=args.lan_ip)
     if args.gui:
         from server_window import show_controls
-        show_controls(args.php, serve)
+        show_controls(args.php, launch)
         return
     try:
-        serve(args.php, Event(), Event(), console_log)
+        launch(args.php, Event(), Event(), console_log)
     except KeyboardInterrupt:
         pass
 

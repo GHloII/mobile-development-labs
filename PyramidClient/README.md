@@ -39,10 +39,31 @@ both processes and **Остановить** to stop them. The window shows PHP a
 gateway logs. Closing the window also stops the server. In console mode omit
 `--gui`, read the same logs in the terminal and press Ctrl+C to stop.
 
+## Physical Android phone over Wi-Fi (without USB)
+
+Connect the computer to the phone's hotspot. In Windows run `ipconfig` and
+find the IPv4 address of the computer's Wi-Fi adapter (for example 192.168.43.100).
+Replace the example address below with that actual address.
+
+1. `python -m pip install cryptography`
+2. `python server/create_dev_certificate.py --lan-ip 192.168.43.100`
+3. Build the debug APK again using `.\gradlew.bat :app:assembleDebug` and install
+   the APK on the phone (for example by transferring it over Wi-Fi).
+4. `python server/serve_dev.py --php C:/path/to/php.exe --lan-ip 192.168.43.100 --gui`
+   and click **Запустить**. Permit inbound TCP 8443 on the hotspot network in the
+   computer firewall if required.
+5. On the phone enter `https://192.168.43.100:8443/solve.php` in the endpoint
+   field and calculate. No ADB reverse is required in this mode.
+
+If the computer's address changes, regenerate the certificate with the new IP,
+restart the server, rebuild and reinstall the debug APK. The LAN option exposes
+the HTTPS gateway on the local network; use it on a trusted network.
+
 ## HTTPS and deployment
 
 Cleartext traffic is disabled. No permissive hostname verifier or trust manager is
-installed. The **debug** build trusts the local development CA only for `localhost`.
+installed. The **debug** build trusts the local development CA for `localhost` and the
+optional IP supplied when generating the certificate.
 The **release** source set contains no extra trust anchor/configuration and uses
 normal system certificate trust. For a physical phone, `adb reverse` also works
 over USB; otherwise deploy `solve.php` behind Apache/Nginx with a valid publicly
