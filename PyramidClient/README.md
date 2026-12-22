@@ -74,6 +74,12 @@ trusted certificate, then enter its HTTPS URL in the app. Deploy only the PHP
 endpoint, not the local development scripts/key directory. A public server/account
 is not supplied by the coursework repository.
 
+Running the generator again with the same IP reuses a valid compatible
+certificate. Older certificates without key identifiers are replaced once.
+After any CA change, restart the gateway and rebuild and reinstall both debug
+APKs. Use `--renew` only to deliberately replace the CA and server certificate.
+Use `python -m pip install -U cryptography` for the generator and verifier.
+
 ### Diagnose certificate errors
 
 After generating the certificate and building both debug APKs, run from

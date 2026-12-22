@@ -92,7 +92,15 @@ public class MainActivity extends Activity {
             String error = null;
             try { answer = service.calculate(endpoint, a, b, h); }
             // Различаем ошибки TLS, HTTP, JSON и недоступности сети.
-            catch (SSLException e) { error = getString(R.string.tls_error); }
+            catch (SSLException e) {
+                // Показываем причину отказа TLS в отладочной сборке.
+                error = getString(R.string.tls_error);
+                if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
+                    Throwable cause = e;
+                    while (cause.getCause() != null && cause.getCause() != cause) cause = cause.getCause();
+                    error += "\n" + cause;
+                }
+            }
             catch (PyramidService.HttpFailure e) { error = getString(R.string.http_error, e.code); }
             catch (JSONException e) { error = getString(R.string.response_error); }
             catch (IOException | IllegalArgumentException e) {

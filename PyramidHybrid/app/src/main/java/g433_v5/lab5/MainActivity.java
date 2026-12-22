@@ -116,7 +116,8 @@ public class MainActivity extends Activity {
             /** Показывает ошибку соединения при загрузке главной страницы. */
             @Override public void onReceivedError(WebView view, WebResourceRequest request,
                                                   WebResourceError error) {
-                if (view.getWebViewClient() != this || !request.isForMainFrame()) return;
+                if (view.getWebViewClient() != this || !request.isForMainFrame()
+                        || pageError.getVisibility() == View.VISIBLE) return;
                 int message = error.getErrorCode() == ERROR_FAILED_SSL_HANDSHAKE
                         ? R.string.page_tls_error
                         : error.getErrorCode() == ERROR_TIMEOUT
@@ -137,7 +138,18 @@ public class MainActivity extends Activity {
                                                     SslError error) {
                 handler.cancel();
                 if (view.getWebViewClient() == this && page.equals(error.getUrl())) {
-                    showPageError(getString(R.string.page_tls_error));
+                    // Сохраняем точную причину отказа Android после отмены запроса.
+                    int reason = R.string.page_tls_error;
+                    if (error.hasError(SslError.SSL_IDMISMATCH)) {
+                        reason = R.string.tls_address;
+                    } else if (error.hasError(SslError.SSL_EXPIRED)
+                            || error.hasError(SslError.SSL_NOTYETVALID)
+                            || error.hasError(SslError.SSL_DATE_INVALID)) {
+                        reason = R.string.tls_date;
+                    } else if (error.hasError(SslError.SSL_UNTRUSTED)) {
+                        reason = R.string.tls_untrusted;
+                    }
+                    showPageError(getString(reason));
                 }
             }
         });

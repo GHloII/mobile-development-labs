@@ -9,6 +9,7 @@ from zipfile import ZipFile
 from datetime import datetime, timezone
 
 from cryptography import x509
+from cryptography.exceptions import InvalidSignature
 
 # Сравнивает сертификаты по SHA-256 независимо от оформления PEM.
 def fingerprint(cert):
@@ -47,7 +48,12 @@ def main():
     ca_path = root / '.local/ca.pem'
     ca = x509.load_pem_x509_certificate(ca_path.read_bytes())
     leaf = x509.load_pem_x509_certificate((root / '.local/server.pem').read_bytes())
-    leaf.verify_directly_issued_by(ca)
+    try:
+        leaf.verify_directly_issued_by(ca)
+        ca.extensions.get_extension_for_class(x509.SubjectKeyIdentifier)
+        leaf.extensions.get_extension_for_class(x509.AuthorityKeyIdentifier)
+    except (InvalidSignature, ValueError, x509.ExtensionNotFound) as error:
+        raise ValueError('Old or mismatched chain. Run create_dev_certificate.py with --renew and your --lan-ip, then rebuild both debug APKs.') from error
     now = datetime.now(timezone.utc)
     for cert in (ca, leaf):
         if not cert.not_valid_before_utc <= now <= cert.not_valid_after_utc:
@@ -62,6 +68,7 @@ def main():
         check_apk(project / 'app/build/outputs/apk/debug/app-debug.apk', expected)
     if args.check_server:
         context = ssl.create_default_context(cafile=str(ca_path))
+        context.verify_flags |= ssl.VERIFY_X509_STRICT
         with socket.create_connection((host, 8443), timeout=5) as raw:
             with context.wrap_socket(raw, server_hostname=host) as connection:
                 received = hashlib.sha256(connection.getpeercert(binary_form=True)).hexdigest()
