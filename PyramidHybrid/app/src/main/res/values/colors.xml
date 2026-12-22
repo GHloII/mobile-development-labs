@@ -4,4 +4,5 @@
     <color name="text">#172B40</color>
     <color name="secondary">#45566B</color>
     <color name="accent">#176C80</color>
+    <color name="error">#98282D</color>
 </resources>

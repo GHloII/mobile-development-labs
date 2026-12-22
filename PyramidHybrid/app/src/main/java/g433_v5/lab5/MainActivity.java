@@ -4,7 +4,9 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Insets;
+import android.net.http.SslError;
 import android.os.Bundle;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.inputmethod.InputMethodManager;
@@ -17,12 +19,14 @@ import android.webkit.WebResourceError;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.Toast;
+import android.webkit.SslErrorHandler;
+import android.widget.TextView;
 
 /** Размещает веб-калькулятор в Android и управляет жизненным циклом WebView. */
 public class MainActivity extends Activity {
     private WebView web;
     private EditText endpoint;
+    private TextView pageError;
     private String currentOrigin;
 
     /** Настраивает нативный экран, диалог авторов и WebView. */
@@ -41,6 +45,7 @@ public class MainActivity extends Activity {
                 .setTitle(R.string.about).setMessage(R.string.authors)
                 .setPositiveButton(R.string.close, null).show());
         web = findViewById(R.id.web);
+        pageError = findViewById(R.id.page_error);
         // Берём адрес из debug-ресурсов или ранее сохранённой настройки.
         endpoint = findViewById(R.id.endpoint);
         String defaultAddress = URI.create(getString(R.string.page_url)).resolve("/solve.php").toString();
@@ -90,6 +95,9 @@ public class MainActivity extends Activity {
     /** Настраивает WebView для загрузки серверной страницы по HTTPS. */
     @SuppressLint("SetJavaScriptEnabled") // JavaScript нужен для серверной веб-формы.
     private void loadPage(String page) {
+        // При повторной загрузке убираем предыдущую ошибку и возвращаем WebView.
+        pageError.setVisibility(View.GONE);
+        web.setVisibility(View.VISIBLE);
         // Включаем JavaScript и хранилище формы, ограничиваем доступ к файлам.
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -108,13 +116,29 @@ public class MainActivity extends Activity {
             /** Показывает ошибку соединения при загрузке главной страницы. */
             @Override public void onReceivedError(WebView view, WebResourceRequest request,
                                                   WebResourceError error) {
-                if (request.isForMainFrame()) showPageError();
+                if (view.getWebViewClient() != this || !request.isForMainFrame()) return;
+                int message = error.getErrorCode() == ERROR_FAILED_SSL_HANDSHAKE
+                        ? R.string.page_tls_error
+                        : error.getErrorCode() == ERROR_TIMEOUT
+                            ? R.string.page_timeout_error : R.string.page_error;
+                showPageError(getString(message));
             }
 
             /** Показывает HTTP-ошибку загрузки главной страницы. */
             @Override public void onReceivedHttpError(WebView view, WebResourceRequest request,
                                                       WebResourceResponse errorResponse) {
-                if (request.isForMainFrame()) showPageError();
+                if (view.getWebViewClient() == this && request.isForMainFrame()) {
+                    showPageError(getString(R.string.page_http_error, errorResponse.getStatusCode()));
+                }
+            }
+
+            /** Отменяет соединение с недоверенным сертификатом и показывает причину. */
+            @Override public void onReceivedSslError(WebView view, SslErrorHandler handler,
+                                                    SslError error) {
+                handler.cancel();
+                if (view.getWebViewClient() == this && page.equals(error.getUrl())) {
+                    showPageError(getString(R.string.page_tls_error));
+                }
             }
         });
         // WebView получает HTML, CSS и JS с общего HTTPS-сервера.
@@ -122,9 +146,10 @@ public class MainActivity extends Activity {
     }
 
     /** Предлагает проверить адрес и повторить загрузку страницы кнопкой «Применить». */
-    private void showPageError() {
-        endpoint.setError(getString(R.string.page_error));
-        Toast.makeText(this, R.string.page_error, Toast.LENGTH_LONG).show();
+    private void showPageError(String message) {
+        web.setVisibility(View.GONE);
+        pageError.setText(message);
+        pageError.setVisibility(View.VISIBLE);
     }
 
     /** Удаляет WebView с экрана и освобождает его ресурсы. */

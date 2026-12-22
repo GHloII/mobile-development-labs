@@ -8,5 +8,8 @@
     <string name="apply_endpoint">Применить</string>
     <string name="endpoint_error">Введите HTTPS-адрес сервиса с путём /solve.php</string>
     <string name="page_url" translatable="false">https://localhost:8443/lab5/index.html</string>
-    <string name="page_error">Не удалось загрузить страницу. Проверьте сервер и нажмите «Применить».</string>
+    <string name="page_error">Сервер недоступен. Проверьте подключение, адрес и запуск сервера, затем нажмите «Применить».</string>
+    <string name="page_tls_error">Ошибка проверки HTTPS-сертификата. Проверьте сертификат и адрес сервера, затем нажмите «Применить».</string>
+    <string name="page_http_error">Не удалось загрузить страницу. Сервер вернул HTTP %1$d. Проверьте адрес и нажмите «Применить».</string>
+    <string name="page_timeout_error">Сервер не ответил вовремя. Повторите загрузку кнопкой «Применить».</string>
 </resources>

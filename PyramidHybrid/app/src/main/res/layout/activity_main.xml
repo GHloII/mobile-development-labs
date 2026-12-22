@@ -59,6 +59,18 @@
             android:text="@string/apply_endpoint" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/page_error"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:padding="24dp"
+        android:gravity="center"
+        android:accessibilityLiveRegion="polite"
+        android:textColor="@color/error"
+        android:textSize="20sp"
+        android:visibility="gone" />
+
     <WebView
         android:id="@+id/web"
         android:layout_width="match_parent"
