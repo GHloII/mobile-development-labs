@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 root = Path(__file__).resolve().parent
 local = root / '.local'
 local.mkdir(exist_ok=True)
+# Создаём локальный центр сертификации и его самоподписанный сертификат.
 key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, 'Mobile Lab Local Development CA')])
 now = datetime.now(timezone.utc)
@@ -23,6 +24,7 @@ ca = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(
       .add_extension(x509.BasicConstraints(ca=True, path_length=0), critical=True)
       .add_extension(x509.KeyUsage(False, False, False, False, False, True, True, False, False), critical=True)
       .sign(key, hashes.SHA256()))
+# Выпускаем подписанный сертификат для localhost и loopback-адреса.
 server_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 server_name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, 'localhost')])
 server = (x509.CertificateBuilder().subject_name(server_name).issuer_name(name)
@@ -37,6 +39,7 @@ server = (x509.CertificateBuilder().subject_name(server_name).issuer_name(name)
 def write_key(path, value):
     path.write_bytes(value.private_bytes(serialization.Encoding.PEM,
         serialization.PrivateFormat.PKCS8, serialization.NoEncryption()))
+# Сохраняем ключ сервера, сертификаты и публичный CA для debug-сборки.
 write_key(local / 'server-key.pem', server_key)
 (local / 'server.pem').write_bytes(server.public_bytes(serialization.Encoding.PEM))
 ca_bytes = ca.public_bytes(serialization.Encoding.PEM)
@@ -44,5 +47,5 @@ ca_bytes = ca.public_bytes(serialization.Encoding.PEM)
 target = root.parent / 'app/src/debug/res/raw/lab_ca.pem'
 target.parent.mkdir(parents=True, exist_ok=True)
 target.write_bytes(ca_bytes)
-# The CA private key is deliberately discarded; rerun to create a new local identity.
+# Закрытый ключ CA не сохраняется; повторный запуск создаёт новый CA.
 print('Created local certificate and debug trust anchor. Rebuild app:assembleDebug.')

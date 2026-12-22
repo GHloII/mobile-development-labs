@@ -18,7 +18,7 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Native shell. The bundled page owns the form, AJAX request and result. */
+/** Размещает веб-калькулятор в Android и управляет жизненным циклом WebView. */
 public class MainActivity extends Activity {
     private WebView web;
 
@@ -26,12 +26,14 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
+        // Учитываем системные панели и клавиатуру, чтобы форма оставалась доступной.
         findViewById(R.id.root).setOnApplyWindowInsetsListener((view, insets) -> {
             Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
                     | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
             view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
             return insets;
         });
+        // Подключаем диалог со сведениями об авторах.
         findViewById(R.id.about).setOnClickListener(view -> new AlertDialog.Builder(this)
                 .setTitle(R.string.about).setMessage(R.string.authors)
                 .setPositiveButton(R.string.close, null).show());
@@ -40,8 +42,9 @@ public class MainActivity extends Activity {
     }
 
     /** Настраивает WebView и открывает встроенную страницу калькулятора. */
-    @SuppressLint("SetJavaScriptEnabled") // Only the four bundled assets run in this WebView.
+    @SuppressLint("SetJavaScriptEnabled") // JavaScript нужен для встроенного калькулятора.
     private void loadPage() {
+        // Составляем список разрешённых локальных файлов и их HTTPS-адресов.
         String page = getString(R.string.page_url);
         String prefix = page.substring(0, page.lastIndexOf('/') + 1);
         String directory = getString(R.string.asset_directory);
@@ -51,12 +54,14 @@ public class MainActivity extends Activity {
             assets.put(prefix + name, name);
         }
 
+        // Включаем JavaScript и хранилище формы, ограничиваем доступ к файлам.
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        // Клиент WebView управляет переходами и выдаёт локальные ресурсы.
         web.setWebViewClient(new WebViewClient() {
             /** Блокирует навигацию за пределы встроенной страницы. */
             @Override public boolean shouldOverrideUrlLoading(WebView view,
@@ -68,8 +73,9 @@ public class MainActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(
                     WebView view, WebResourceRequest request) {
                 String file = assets.get(request.getUrl().toString());
-                // The local page shares its HTTPS origin with the real PHP endpoint.
+                // Локальная страница использует тот же HTTPS-адрес сервиса.
                 if (file == null) return null;
+                // Определяем MIME-тип по расширению для правильной загрузки ресурса.
                 String extension = file.substring(file.lastIndexOf('.') + 1);
                 String mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension);
                 try {

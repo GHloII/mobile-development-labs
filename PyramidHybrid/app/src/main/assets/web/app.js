@@ -2,6 +2,7 @@
 
 // Загружает подписи, восстанавливает форму и привязывает её обработчики.
 async function start() {
+    // Загружаем XML-ресурсы и преобразуем их в словарь строк.
     const labelsResponse = await fetch("strings.xml");
     const labelsXml = new DOMParser().parseFromString(
         await labelsResponse.text(), "application/xml");
@@ -10,10 +11,12 @@ async function start() {
         node => [node.getAttribute("name"), node.textContent]
     ));
 
+    // Подставляем подписи в элементы HTML по атрибуту data-label.
     for (const element of document.querySelectorAll("[data-label]")) {
         element.textContent = strings[element.dataset.label];
     }
 
+    // Получаем ссылки на поля, кнопку, статус и результат.
     const form = document.querySelector("#dimensions");
     const fields = Array.from(form.querySelectorAll("input"));
     const calculate = document.querySelector("#calculate");
@@ -44,7 +47,7 @@ async function start() {
         }
     }
 
-    // Preserve the form and its matching result across theme recreation.
+    // Сохраняет форму и соответствующий результат при пересоздании экрана.
     function save() {
         try {
             localStorage.setItem(strings.storage_key, JSON.stringify({
@@ -52,11 +55,12 @@ async function start() {
                 answer
             }));
         } catch (error) {
-            // The current calculation also works when storage is unavailable.
+            // При недоступности хранилища расчёт продолжает работать.
         }
     }
 
     try {
+        // Восстанавливаем сохранённые значения и проверяем результат.
         const saved = JSON.parse(localStorage.getItem(strings.storage_key));
         if (Array.isArray(saved?.inputs) && saved.inputs.length === fields.length) {
             fields.forEach((field, index) => {
@@ -67,7 +71,7 @@ async function start() {
             if (validAnswer(saved.answer)) answer = saved.answer;
         }
     } catch (error) {
-        // A damaged saved form starts empty.
+        // При повреждении сохранённых данных форма остаётся пустой.
     }
     render(answer ? strings.done : strings.ready);
     calculate.disabled = false;
@@ -86,6 +90,7 @@ async function start() {
         if (calculate.disabled) return;
         answer = null;
         save();
+        // Проверяем заполнение, формат и диапазон размеров; формируем тело POST.
         const body = new URLSearchParams();
         for (const field of fields) field.removeAttribute("aria-invalid");
         for (const field of fields) {
@@ -107,13 +112,15 @@ async function start() {
             }
         }
 
-        // Snapshot the submitted values and prevent edits while they are in flight.
+        // Блокируем редактирование и повторную отправку до получения ответа.
         calculate.disabled = true;
         fields.forEach(field => { field.readOnly = true; field.blur(); });
         render(strings.waiting);
+        // Ограничиваем ожидание ответа восемью секундами.
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 8000);
         try {
+            // Отправляем размеры по HTTPS и проверяем HTTP-статус.
             const response = await fetch(strings.endpoint, {
                 method: strings.method,
                 body,
@@ -124,6 +131,7 @@ async function start() {
                 render(strings.http_error.replace("{code}", response.status), true);
                 return;
             }
+            // Проверяем JSON сервера, отображаем и сохраняем результат.
             const payload = await response.json();
             if (payload?.ok !== true || !validAnswer(payload.res)) {
                 render(strings.response_error, true);
@@ -133,11 +141,13 @@ async function start() {
             render(strings.done);
             save();
         } catch (error) {
+            // Выбираем сообщение в зависимости от тайм-аута, JSON или сетевой ошибки.
             const message = controller.signal.aborted ? strings.timeout
                     : error instanceof SyntaxError ? strings.response_error
                     : strings.network_error;
             render(message, true);
         } finally {
+            // Снимаем таймер и разблокируем форму при любом исходе.
             clearTimeout(timer);
             fields.forEach(field => { field.readOnly = false; });
             calculate.disabled = false;

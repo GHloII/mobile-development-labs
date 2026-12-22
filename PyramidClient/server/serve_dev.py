@@ -16,9 +16,11 @@ from threading import Event, Thread
 def serve(php_path, stop, ready, log):
     root = Path(__file__).resolve().parent
 
+    # Обрабатывает HTTPS-запросы и передаёт их локальному PHP-сервису.
     class Gateway(BaseHTTPRequestHandler):
         # Передаёт запрос к PHP и возвращает клиенту его ответ.
         def forward(self):
+            # Проверяем путь и допустимый размер тела запроса.
             if self.path != '/solve.php':
                 self.send_error(404)
                 return
@@ -30,6 +32,7 @@ def serve(php_path, stop, ready, log):
             if length < 0 or length > 1024:
                 self.send_error(413)
                 return
+            # Передаём запрос PHP и возвращаем его HTTP-статус, заголовки и тело.
             connection = http.client.HTTPConnection('127.0.0.1', 8084, timeout=8)
             try:
                 body = self.rfile.read(length)
@@ -52,16 +55,19 @@ def serve(php_path, stop, ready, log):
         def log_message(self, format, *args):
             log('[HTTPS] ' + (format % args))
 
+        # Все поддерживаемые методы проходят через общий обработчик.
         do_POST = forward
         do_GET = forward
         do_PUT = forward
+    # Настраиваем TLS с локальным сертификатом и ключом.
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.minimum_version = ssl.TLSVersion.TLSv1_2
     tls.load_cert_chain(root / '.local/server.pem', root / '.local/server-key.pem')
     with ThreadingHTTPServer(('127.0.0.1', 8443), Gateway) as server:
-        # Handshake in the request thread so it cannot block server shutdown.
+        # Выполняем TLS-рукопожатие в потоке запроса, чтобы не мешать остановке.
         server.socket = tls.wrap_socket(server.socket, server_side=True,
                                         do_handshake_on_connect=False)
+        # Запускаем PHP и отдельный поток чтения журнала.
         php = subprocess.Popen(
             [php_path, '-S', '127.0.0.1:8084', '-t', str(root)],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
@@ -72,6 +78,7 @@ def serve(php_path, stop, ready, log):
                 return
             if php.poll() is not None:
                 raise RuntimeError('PHP не запустился. Проверьте журнал.')
+            # Запускаем HTTPS-шлюз и отслеживаем сигнал остановки или сбой PHP.
             gateway = Thread(target=server.serve_forever)
             gateway.start()
             try:
@@ -84,6 +91,7 @@ def serve(php_path, stop, ready, log):
                 server.shutdown()
                 gateway.join()
         finally:
+            # Останавливаем PHP и освобождаем ресурсы журнала.
             stop_php(php)
             reader.join()
             php.stdout.close()

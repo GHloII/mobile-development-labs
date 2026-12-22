@@ -8,6 +8,7 @@ from tkinter.scrolledtext import ScrolledText
 
 # Открывает окно управления локальным PHP-сервисом и HTTPS-шлюзом.
 def show_controls(php_path, serve):
+    # Создаём окно управления со статусом и журналом.
     window = tk.Tk()
     window.title('Сервер лабораторной № 4')
     window.minsize(590, 360)
@@ -17,6 +18,7 @@ def show_controls(php_path, serve):
     ttk.Label(toolbar, textvariable=status).pack(side=tk.LEFT, padx=(0, 16))
     journal = ScrolledText(window, width=84, height=20, wrap=tk.WORD, state=tk.DISABLED)
     journal.pack(fill=tk.BOTH, expand=True, padx=12, pady=(0, 12))
+    # Очередь безопасно передаёт сообщения из рабочего потока в интерфейс.
     messages = SimpleQueue()
     stop, ready = Event(), Event()
     worker = None
@@ -47,6 +49,7 @@ def show_controls(php_path, serve):
 
     # Выводит новые сообщения и обновляет кнопки в потоке интерфейса.
     def refresh():
+        # Забираем сообщения порциями и оставляем последние 500 строк журнала.
         lines = []
         for _ in range(200):
             try:
@@ -60,6 +63,7 @@ def show_controls(php_path, serve):
             journal.see(tk.END)
             journal.configure(state=tk.DISABLED)
 
+        # По состоянию рабочего потока обновляем кнопки и статус сервера.
         running = worker is not None and worker.is_alive()
         if closing and not running:
             window.destroy()
@@ -76,6 +80,7 @@ def show_controls(php_path, serve):
             status.set('Запуск…')
         window.after(100, refresh)
 
+    # Подключаем управление запуском, остановкой и закрытием окна.
     start_button = ttk.Button(toolbar, text='Запустить', command=start)
     start_button.pack(side=tk.LEFT, padx=(0, 8))
     stop_button = ttk.Button(toolbar, text='Остановить', command=stop.set)

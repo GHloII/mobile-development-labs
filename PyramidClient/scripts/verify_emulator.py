@@ -70,6 +70,7 @@ def calculate():
     tap('calculate');time.sleep(.8);tap('result')
     return texts(dump())
 
+# Имитирует ошибки HTTP и JSON, а также задержку ответа для проверки клиента.
 class Fixture(BaseHTTPRequestHandler):
     # Возвращает ошибочный ответ или задержку для проверки клиента.
     def do_POST(self):
@@ -84,6 +85,7 @@ class Fixture(BaseHTTPRequestHandler):
 
 # Запускает сценарии проверки приложения и сохраняет результаты.
 def main():
+    # Готовим отдельный HTTPS-сервер для имитации ошибок.
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(root/'server/.local/server.pem',root/'server/.local/server-key.pem')
     fixture = ThreadingHTTPServer(('127.0.0.1',9444),Fixture)
@@ -95,6 +97,7 @@ def main():
         run('shell','am','force-stop',package)
         run('shell','cmd','window','user-rotation','lock','0');run('shell','cmd','uimode','night','no')
         run('shell','am','start','-W','-n',package+'/.MainActivity')
+        # Проверяем ввод и контрольные расчёты на реальном PHP-сервисе.
         check('Введите три числа' in calculate(),'Empty inputs rejected')
         fill('side_a','6');fill('side_b','6');fill('height','4')
         t=calculate();check('96.0000' in t and '48.0000' in t and 'PHP' in t,'Square-base answer 96 and 48 from PHP');shot('portrait-light')
@@ -102,6 +105,7 @@ def main():
         fill('side_a','0');check('Введите три числа' in calculate(),'Zero rejected')
         fill('side_a','1000001');check('Введите три числа' in calculate(),'Dimension above upper limit rejected')
         fill('side_a','6')
+        # Проверяем ошибки адреса, TLS, HTTP и JSON, затем тайм-аут.
         fill('endpoint','http://localhost:8443/solve.php');check('Укажите HTTPS' in calculate(),'Cleartext URL rejected')
         fill('endpoint','https://localhost:8443/solve.php?x=1');check('Укажите HTTPS' in calculate(),'Unexpected URL query rejected')
         fill('endpoint','https://127.0.0.1:8443/solve.php');check('сертификат' in calculate(),'Untrusted TLS identity rejected')
@@ -110,11 +114,13 @@ def main():
         fill('endpoint','https://localhost:9444/slow');tap('calculate');time.sleep(9);tap('result')
         check('Сервер недоступен' in texts(dump()),'Read timeout recovers UI');shot('timeout')
         fill('endpoint','https://localhost:9444/slow');tap('calculate')
+        # Проверяем отмену запроса при повороте и повторный расчёт.
         run('shell','cmd','window','user-rotation','lock','1');time.sleep(.8)
         tap('result');check('Запрос прерван' in texts(dump()),'Rotation cancels in-flight request')
         run('shell','cmd','window','user-rotation','lock','0');time.sleep(.5)
         fill('endpoint','https://localhost:8443/solve.php');fill('side_b','6')
         check('96.0000' in calculate(),'Retry after errors succeeds')
+        # Проверяем разные темы и ориентации экрана.
         for rotation,night,name in [('1','no','landscape-light'),('1','yes','landscape-dark'),('0','yes','portrait-dark')]:
             run('shell','cmd','window','user-rotation','lock',rotation);run('shell','cmd','uimode','night',night);time.sleep(.7)
             # Bring result into view after recreation in the portrait ScrollView.

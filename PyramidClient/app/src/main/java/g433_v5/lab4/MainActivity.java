@@ -14,8 +14,9 @@ import java.util.concurrent.Executors;
 import javax.net.ssl.SSLException;
 import org.json.JSONException;
 
-/** View/controller: validates input, starts a worker, and presents its server response. */
+/** Управляет экраном калькулятора, проверяет ввод и отображает ответ сервера. */
 public class MainActivity extends Activity {
+    // Отдельный поток выполняет сетевые запросы без блокировки интерфейса.
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private TextView status, result;
     private Button calculate;
@@ -28,21 +29,25 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_main);
+        // Учитываем системные панели, вырез экрана и клавиатуру.
         findViewById(R.id.root).setOnApplyWindowInsetsListener((view, insets) -> {
             android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars()
                     | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return insets;
         });
+        // Связываем элементы XML с Java и подключаем сетевые службы.
         status = findViewById(R.id.status);
         result = findViewById(R.id.result);
         calculate = findViewById(R.id.calculate);
         service = new PyramidService(this);
         connectivity = getSystemService(ConnectivityManager.class);
+        // Назначаем действия кнопкам расчёта и сведений об авторах.
         calculate.setOnClickListener(view -> request());
         findViewById(R.id.about).setOnClickListener(view -> new AlertDialog.Builder(this)
                 .setTitle(R.string.about).setMessage(R.string.authors)
                 .setPositiveButton(R.string.close, null).show());
+        // Восстанавливаем результат или отмечаем прерванный запрос после поворота.
         if (state != null) {
             result.setText(state.getCharSequence(getString(R.string.state_result), getString(R.string.empty)));
             status.setText(state.getBoolean(getString(R.string.state_busy)) ? getString(R.string.interrupted)
@@ -66,6 +71,7 @@ public class MainActivity extends Activity {
     /** Проверяет форму, отправляет запрос в фоне и выводит результат. */
     private void request() {
         if (busy) return;
+        // Проверяем размеры, HTTPS-адрес и доступность сети до отправки.
         final double a, b, h;
         try { a = positive(R.id.side_a); b = positive(R.id.side_b); h = positive(R.id.height); }
         catch (NumberFormatException e) { showError(getString(R.string.input_error)); return; }
@@ -75,15 +81,17 @@ public class MainActivity extends Activity {
             showError(getString(R.string.offline_error));
             return;
         }
+        // Блокируем повторный расчёт до завершения запроса.
         busy = true;
         calculate.setEnabled(false);
         result.setText(R.string.empty);
         status.setText(R.string.waiting);
-        // The network and JSON parsing never block Android's UI thread.
+        // Выполняем запрос и разбор ответа в рабочем потоке.
         worker.execute(() -> {
             double[] answer = null;
             String error = null;
             try { answer = service.calculate(endpoint, a, b, h); }
+            // Различаем ошибки TLS, HTTP, JSON и недоступности сети.
             catch (SSLException e) { error = getString(R.string.tls_error); }
             catch (PyramidService.HttpFailure e) { error = getString(R.string.http_error, e.code); }
             catch (JSONException e) { error = getString(R.string.response_error); }
@@ -92,6 +100,7 @@ public class MainActivity extends Activity {
             }
             final double[] completed = answer;
             final String message = error;
+            // Возвращаемся в главный поток для безопасного обновления экрана.
             runOnUiThread(() -> {
                 if (disposed) return;
                 busy = false;

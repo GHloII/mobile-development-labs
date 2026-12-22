@@ -108,6 +108,7 @@ def answer(surface, volume):
     return surface in visible and volume in visible
 
 
+# Имитирует ошибки HTTP и JSON, а также задержку ответа для проверки клиента.
 class FailureFixture(BaseHTTPRequestHandler):
     mode = "http"
 
@@ -131,6 +132,7 @@ class FailureFixture(BaseHTTPRequestHandler):
 
 # Запускает сценарии проверки приложения и сохраняет результаты.
 def main():
+    # Готовим каталог результатов и отдельный сервер для тестовых ошибок.
     OUT.mkdir(parents=True, exist_ok=True)
     results = OUT / "ui-results.json"
     results.unlink(missing_ok=True)
@@ -148,6 +150,7 @@ def main():
         adb("shell", "cmd", "uimode", "night", "no")
         adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
         time.sleep(1)
+        # Проверяем пустые поля, контрольные ответы и допустимый диапазон.
         check("Заполните" in calculate(), "Empty form rejected")
         screenshot("empty")
         fill("a", "6")
@@ -173,6 +176,7 @@ def main():
         screenshot("range")
         fill("b", "6")
 
+        # Перенаправляем запросы на тестовый сервер и проверяем ошибки.
         adb("reverse", "tcp:8443", "tcp:9455")
         check("503" in calculate(), "HTTP 503 shown")
         FailureFixture.mode = "json"
@@ -184,11 +188,13 @@ def main():
         check("8 секунд" in status(), "Timeout followed by enabled retry")
         screenshot("timeout")
 
+        # Имитируем недоступность сервера и восстанавливаем соединение.
         adb("reverse", "--remove", "tcp:8443")
         check("недоступен" in calculate(), "Disconnected backend reported")
         adb("reverse", "tcp:8443", "tcp:8443")
         check("выполнен" in calculate() and answer("96", "48"), "Retry succeeds")
 
+        # Проверяем восстановление результата и адаптивную разметку.
         for angle, night, name in (("1", "no", "landscape-light"),
                                    ("1", "yes", "landscape-dark"),
                                    ("0", "yes", "portrait-dark")):

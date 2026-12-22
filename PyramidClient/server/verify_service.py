@@ -26,6 +26,7 @@ def request(data, expected=200, method='POST', mime='application/x-www-form-urle
     assert value['ok'] == (expected == 200), value
     return value
 
+# Сравниваем ответы сервера с известными результатами.
 for a, b, h, surface, volume in [
     (6, 6, 4, 96, 48),
     (6, 8, 4, 121.94112549695429, 64),
@@ -37,6 +38,7 @@ for a, b, h, surface, volume in [
     assert math.isclose(value['volume'], volume, rel_tol=1e-12), value
     results.append(f'known answer {a}, {b}, {h}')
 
+# Проверяем отклонение неверных размеров.
 for data in [{}, {'a': '', 'b': 1, 'h': 1}, {'a': 0, 'b': 1, 'h': 1},
              {'a': -1, 'b': 1, 'h': 1}, {'a': 'NaN', 'b': 1, 'h': 1},
              {'a': '1e309', 'b': 1, 'h': 1}, {'a': 1000001, 'b': 1, 'h': 1},
@@ -44,6 +46,7 @@ for data in [{}, {'a': '', 'b': 1, 'h': 1}, {'a': 0, 'b': 1, 'h': 1},
              {'a': '1e-200', 'b': '1e-200', 'h': '1e-200'}]:
     request(data, 422)
     results.append(f'invalid input {data}')
+# Проверяем ограничения протокола и сохраняем результаты.
 request({}, 405, 'GET'); results.append('GET rejected, Allow POST')
 request({'a': 1}, 415, mime='application/json'); results.append('wrong content type rejected')
 out = root.parent / 'app/build/verification'
