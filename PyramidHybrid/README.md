@@ -25,7 +25,12 @@ IP below with the computer's actual Wi-Fi IPv4 address (from `ipconfig` on Windo
    writes the shared CA, debug trust settings and WebView page origin automatically.
 4. `python PyramidClient/server/serve_dev.py --php C:/php/php.exe --lan-ip 10.65.167.137 --gui`
    and click **Запустить**. Permit inbound TCP 8443 on the hotspot network if needed.
-5. Open Lab 5 and calculate. The WebView sends its request to the configured IP.
+5. Open Lab 5. The HTTPS address field contains the generated IP by default.
+   To change it, enter the full endpoint (for example
+   `https://10.65.167.137:8443/solve.php`) and click **Применить**.
+   The address is saved and WebView reloads its local form with the matching origin.
+   The server must have a trusted certificate for the selected address.
+   Enter dimensions and calculate.
    Lab 4 can use the same running server and certificate at the same time.
 
 Regenerate the certificate with the current IP and rebuild both debug APKs if

@@ -7,6 +7,10 @@ import android.graphics.Insets;
 import android.os.Bundle;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
+import java.net.URI;
+import java.net.URISyntaxException;
 import android.webkit.MimeTypeMap;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -21,6 +25,8 @@ import java.util.Map;
 /** Размещает веб-калькулятор в Android и управляет жизненным циклом WebView. */
 public class MainActivity extends Activity {
     private WebView web;
+    private EditText endpoint;
+    private String currentOrigin;
 
     /** Настраивает нативный экран, диалог авторов и WebView. */
     @Override protected void onCreate(Bundle state) {
@@ -38,14 +44,58 @@ public class MainActivity extends Activity {
                 .setTitle(R.string.about).setMessage(R.string.authors)
                 .setPositiveButton(R.string.close, null).show());
         web = findViewById(R.id.web);
-        loadPage();
+        // Берём адрес из debug-ресурсов или ранее сохранённой настройки.
+        endpoint = findViewById(R.id.endpoint);
+        String defaultAddress = URI.create(getString(R.string.page_url)).resolve("/solve.php").toString();
+        String address = getPreferences(MODE_PRIVATE).getString("endpoint", defaultAddress);
+        currentOrigin = serverOrigin(address);
+        if (currentOrigin == null) currentOrigin = serverOrigin(defaultAddress);
+        endpoint.setText(currentOrigin + "/solve.php");
+        findViewById(R.id.apply_endpoint).setOnClickListener(view -> applyEndpoint());
+        loadPage(currentOrigin + "/lab5/index.html");
+    }
+
+    /** Проверяет адрес PHP-сервиса и выделяет HTTPS-origin для AJAX. */
+    private String serverOrigin(String address) {
+        try {
+            URI uri = new URI(address.trim());
+            int port = uri.getPort();
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null
+                    || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null
+                    || !"/solve.php".equals(uri.getPath())
+                    || (port != -1 && (port < 1 || port > 65535))) {
+                return null;
+            }
+            return new URI("https", null, uri.getHost().toLowerCase(java.util.Locale.ROOT),
+                    port == 443 ? -1 : port, null, null, null).toASCIIString();
+        } catch (URISyntaxException e) {
+            return null;
+        }
+    }
+
+    /** Сохраняет новый адрес и открывает WebView с соответствующего HTTPS-origin. */
+    private void applyEndpoint() {
+        String origin = serverOrigin(endpoint.getText().toString());
+        if (origin == null) {
+            endpoint.setError(getString(R.string.endpoint_error));
+            return;
+        }
+        endpoint.setText(origin + "/solve.php");
+        endpoint.setError(null);
+        getPreferences(MODE_PRIVATE).edit().putString("endpoint", origin + "/solve.php").apply();
+        getSystemService(InputMethodManager.class).hideSoftInputFromWindow(endpoint.getWindowToken(), 0);
+        endpoint.clearFocus();
+        if (!origin.equals(currentOrigin)) {
+            currentOrigin = origin;
+            web.stopLoading();
+            loadPage(origin + "/lab5/index.html");
+        }
     }
 
     /** Настраивает WebView и открывает встроенную страницу калькулятора. */
     @SuppressLint("SetJavaScriptEnabled") // JavaScript нужен для встроенного калькулятора.
-    private void loadPage() {
+    private void loadPage(String page) {
         // Составляем список разрешённых локальных файлов и их HTTPS-адресов.
-        String page = getString(R.string.page_url);
         String prefix = page.substring(0, page.lastIndexOf('/') + 1);
         String directory = getString(R.string.asset_directory);
         String encoding = getString(R.string.asset_encoding);

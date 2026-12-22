@@ -4,6 +4,9 @@
     <string name="about">Об авторах</string>
     <string name="authors">Выполнено: Д.Д. Панина, А.А. Дивногорский, Г.И. Иванов.\nГруппа 433\nСПбГТИ (ТУ)</string>
     <string name="close">Закрыть</string>
+    <string name="endpoint_hint">Адрес PHP-сервиса HTTPS</string>
+    <string name="apply_endpoint">Применить</string>
+    <string name="endpoint_error">Введите HTTPS-адрес сервиса с путём /solve.php</string>
     <string name="page_url" translatable="false">https://localhost:8443/lab5/index.html</string>
     <string name="asset_directory" translatable="false">web/</string>
     <string name="asset_encoding" translatable="false">UTF-8</string>
